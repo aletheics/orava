@@ -91,5 +91,21 @@
   "added": "Project added",
   "unavailable": "This task needs both CLIs.",
   "resultCount": "{{count}} runs",
-  "emptyComplete": "Approved tasks will appear here."
+  "emptyComplete": "Approved tasks will appear here.",
+  "general": "General",
+  "generalDescription": "Language, appearance, and the default agent.",
+  "agentsDescription": "Check agent command-line tools installed on this computer.",
+  "shortcuts": "Keyboard shortcuts",
+  "shortcutsDescription": "Quick access to workspace actions.",
+  "about": "About",
+  "aboutDescription": "Orava brings local coding agents together in one task workspace.",
+  "searchSettings": "Search settings",
+  "appearanceDescription": "Choose light, dark, or system appearance.",
+  "languageDescription": "Set the Orava interface language.",
+  "defaultAgentDescription": "Preselect this agent when creating a task.",
+  "agentPathHelp": "Orava checks PATH and common install locations. You can also set ORAVA_CLAUDE_PATH or ORAVA_CODEX_PATH before launching.",
+  "shortcutNew": "New task",
+  "shortcutSearch": "Search tasks",
+  "shortcutSidebar": "Toggle sidebar",
+  "shortcutSettings": "Open settings"
 }

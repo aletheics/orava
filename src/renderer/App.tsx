@@ -12,10 +12,10 @@ import {
 import { Icon, Glide, Pick, Modal, Tool, AgentName, label, fileName } from './ui'
 import { initial, setLang, t } from './i18n'
 import { Review } from './Review'
+import { Settings } from './Settings'
 type Page = 'new' | 'all' | 'waiting' | 'complete'
 const modes = ['solo', 'parallel', 'review'] as const
 const pages = ['new', 'all', 'waiting', 'complete'] as const
-const themes = ['system', 'light', 'dark'] as const
 export default function App() {
   const [data, update] = useState<Snapshot>()
   const [page, go] = useState<Page>('new'),
@@ -24,7 +24,9 @@ export default function App() {
   const [query, search] = useState(''),
     [draft, edit] = useState(''),
     [mode, select] = useState<Mode>('solo')
-  const [agent, choose] = useState<Agent>('codex'),
+  const [agent, choose] = useState<Agent>(
+      localStorage.getItem('defaultAgent') === 'claude' ? 'claude' : 'codex',
+    ),
     [config, settings] = useState(false),
     [lang, language] = useState(initial)
   const [theme, appearance] = useState(localStorage.getItem('theme') || 'system')
@@ -61,7 +63,8 @@ export default function App() {
       update(s)
       if (first.current) {
         first.current = false
-        choose(agents.find((a) => s.available[a]) ?? 'codex')
+        if (!localStorage.getItem('defaultAgent'))
+          choose(agents.find((a) => s.available[a]) ?? 'codex')
       }
       if (s.projects[0] !== folderRef.current) {
         folderRef.current = s.projects[0]
@@ -92,6 +95,10 @@ export default function App() {
       if (e.key === 'b') {
         e.preventDefault()
         show((s) => !s)
+      }
+      if (e.key === ',') {
+        e.preventDefault()
+        settings(true)
       }
     }
     window.addEventListener('keydown', key)
@@ -447,34 +454,22 @@ export default function App() {
         )}
         {config && (
           <Modal title="settings" close={() => settings(false)}>
-            <div className="line">
-              {t('appearance')}
-              <Pick title="appearance" value={theme} options={themes} change={appearance} />
-            </div>
-            <div className="line">
-              {t('lang')}
-              <Pick
-                title="lang"
-                value={lang}
-                options={['zh-CN', 'en']}
-                change={(s) => {
-                  setLang(s)
-                  language(s)
-                }}
-                render={(s) => (s === 'en' ? 'English' : '简体中文')}
-              />
-            </div>
-            <h3>{t('agents')}</h3>
-            {agents.slice(0, 2).map((a) => (
-              <div className="line" key={a}>
-                <strong>
-                  <AgentName agent={a} />
-                </strong>
-                <small>{t(data.available[a] ? 'ok' : 'offline')}</small>
-              </div>
-            ))}
-            <p>{t('connection')}</p>
-            <button onClick={() => act({ kind: 'sync' })}>{t('refresh')}</button>
+            <Settings
+              theme={theme}
+              setTheme={appearance}
+              language={lang}
+              setLanguage={(value) => {
+                setLang(value)
+                language(value)
+              }}
+              agent={agent}
+              setAgent={(value) => {
+                localStorage.setItem('defaultAgent', value)
+                choose(value)
+              }}
+              snapshot={data}
+              refresh={() => void act({ kind: 'sync' })}
+            />
           </Modal>
         )}
         {confirm && 'agent' in confirm && (

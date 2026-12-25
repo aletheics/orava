@@ -91,5 +91,21 @@
   "added": "已添加项目",
   "unavailable": "此任务需要两个可用的 CLI。",
   "resultCount": "{{count}} 条记录",
-  "emptyComplete": "已通过审阅的任务会显示在这里。"
+  "emptyComplete": "已通过审阅的任务会显示在这里。",
+  "general": "常规",
+  "generalDescription": "语言、外观和默认执行者。",
+  "agentsDescription": "检查本机已安装的命令行 Agent。",
+  "shortcuts": "快捷键",
+  "shortcutsDescription": "快速访问工作区操作。",
+  "about": "关于",
+  "aboutDescription": "Orava 将本机 Agent 整合到一个任务工作区。",
+  "searchSettings": "搜索设置",
+  "appearanceDescription": "选择浅色、深色或跟随系统。",
+  "languageDescription": "设置 Orava 的界面语言。",
+  "defaultAgentDescription": "新建任务时预先选择此执行者。",
+  "agentPathHelp": "Orava 检查 PATH 和常见安装目录。也可以在启动应用前设置 ORAVA_CLAUDE_PATH 或 ORAVA_CODEX_PATH。",
+  "shortcutNew": "新建任务",
+  "shortcutSearch": "搜索任务",
+  "shortcutSidebar": "切换侧栏",
+  "shortcutSettings": "打开设置"
 }

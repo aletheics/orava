@@ -171,7 +171,7 @@ export function Modal({
     >
       <Dialog.Portal>
         <Dialog.Backdrop className="veil" />
-        <Dialog.Popup className="dialog">
+        <Dialog.Popup className={title === 'settings' ? 'dialog settingsDialog' : 'dialog'}>
           <div className="line">
             <Dialog.Title>{t(title)}</Dialog.Title>
             <Tool name="close" title="close" onClick={close} />

@@ -1,0 +1,16 @@
+/references/
+/.claude/
+/1.png
+node_modules/
+out/
+dist/
+coverage/
+.smoke/
+*.log
+*.tsbuildinfo
+.DS_Store
+.env
+.env.*
+!.env.example
+references/
+.claude/

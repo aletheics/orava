@@ -1,0 +1,95 @@
+import {useState,useRef,useEffect} from 'react'
+import {MotionConfig} from 'motion/react'
+import {agents,phase,type Agent,type Action,type Snapshot,type Mode,type Task} from '../shared/contracts'
+import {Icon,Glide,Pick,Modal,Tool,AgentName,label,fileName} from './ui'
+import {initial,setLang,t} from './i18n'
+import {Review} from './Review'
+type Page='new'|'all'|'waiting'|'complete'
+const modes=['solo','parallel','review'] as const
+const pages=['new','all','waiting','complete'] as const
+const themes=['system','light','dark'] as const
+export default function App(){
+ const [data,update]=useState<Snapshot>()
+ const [page,go]=useState<Page>('new'),[id,open]=useState(''),[sidebar,show]=useState(true)
+ const [query,search]=useState(''),[draft,edit]=useState(''),[mode,select]=useState<Mode>('solo')
+ const [agent,choose]=useState<Agent>('demo'),[config,settings]=useState(false),[lang,language]=useState(initial)
+ const [theme,appearance]=useState(localStorage.getItem('theme')||'system')
+ const [note,flash]=useState(''),[busy,lock]=useState(false),[confirm,ask]=useState<Action>()
+ const entry=useRef<HTMLTextAreaElement>(null),filter=useRef<HTMLInputElement>(null)
+ const first=useRef(true),starting=useRef(false)
+ const folder=data?.projects[0]||''
+ const task=data?.tasks.find(r=>r.id===id)
+ const folderRef=useRef('')
+ const [project,setProject]=useState('')
+ const active=project||folder
+ function navigate(p:Page){go(p);open('');search('');flash('');if(p==='new')requestAnimationFrame(()=>entry.current?.focus())}
+ useEffect(()=>{document.documentElement.dataset.theme=theme;localStorage.setItem('theme',theme)},[theme])
+ useEffect(()=>{if(!note)return;const handle=setTimeout(()=>flash(''),5000);return()=>clearTimeout(handle)},[note])
+ useEffect(()=>{
+ const off=window.orava.subscribe(s=>{
+ update(s)
+ if(first.current){first.current=false;choose(s.available.codex?'codex':s.available.claude?'claude':'demo')}
+ if(s.projects[0]!==folderRef.current){folderRef.current=s.projects[0];setProject(s.projects[0]||'')}
+ if(starting.current&&s.tasks[0]&&s.tasks[0].id!==previous.current){starting.current=false;open(s.tasks[0].id);edit('')}
+ })
+ void window.orava.send({kind:'sync'}).then(flash)
+ return off
+ },[])
+ const previous=useRef('')
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{
+ if(config||confirm||e.isComposing||!(e.ctrlKey||e.metaKey))return
+ if(e.key==='n'){e.preventDefault();navigate('new')}
+ if(e.key==='k'){e.preventDefault();navigate('all');requestAnimationFrame(()=>filter.current?.focus())}
+ if(e.key==='b'){e.preventDefault();show(s=>!s)}
+ };window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[config,confirm])
+ async function act(a:Action,confirmed=false){
+ if(busy)return
+ if((a.kind==='start'||a.kind==='continue')&&a.agent!=='demo'){
+ if(a.kind==='start'&&!active){flash('choose');return}
+ if(!data?.available[a.agent]){flash('missing');return}
+ if(a.kind==='start'&&a.mode==='parallel'&&(!data.available.codex||!data.available.claude)){flash('unavailable');return}
+ if(!confirmed){ask(a);return}
+ }
+ ask(undefined);flash('');lock(true)
+ if(a.kind==='start'){previous.current=data?.tasks[0]?.id||'';starting.current=true}
+ try{const message=await window.orava.send(a);if(message)flash(message)}catch{flash('hostError')}finally{starting.current=false;lock(false)}
+ }
+ const start=()=>{if(draft.trim())void act({kind:'start',goal:draft.trim(),agent,mode,folder:agent==='demo'?'demo':active})}
+ if(!data)return <div className="loading">{t(note||'applying')}</div>
+ const pending=(r:Task)=>['handoff','waiting'].includes(phase(r))
+ const count=data.tasks.filter(pending).length
+ const list=data.tasks.filter(r=>(page==='waiting'?pending(r):page==='complete'?!!r.approved:true)&&[r.goal,r.folder,...r.runs.map(v=>v.agent)].join(' ').toLowerCase().includes(query.toLowerCase()))
+ const openFolder=()=>act({kind:'folder'})
+ return <MotionConfig reducedMotion="user"><div className={'shell'+(sidebar?'':' collapsed')}>
+ <div className="bar"><img src="/orava-mark.svg" alt=""/><b>Orava</b><Tool name="sidebar" title="sidebar" onClick={()=>show(!sidebar)}/><Tool name="search" title="search" onClick={()=>{navigate('all');requestAnimationFrame(()=>filter.current?.focus())}}/>{task&&<button className="crumb" onClick={()=>navigate(page)}>{t('back')}</button>}<small>{task?task.folder==='demo'?t('demo'):fileName(task.folder):t('workspace')}</small></div>
+ {sidebar&&<aside className="side"><Glide>{pages.map(p=><button data-row key={p} aria-current={!task&&page===p?'page':undefined} onClick={()=>navigate(p)}><Icon name={p}/>{t(p)}{p==='new'&&<kbd>Ctrl N</kbd>}{p==='waiting'&&count>0&&<em>{count}</em>}</button>)}</Glide>
+ <div className="sideTitle">{t('proj')}<Tool name="add" title="add" onClick={openFolder}/></div>
+ <div className="projects"><Glide>{data.projects.map(f=><button data-row key={f} title={f} aria-current={active===f&&!task?'page':undefined} onClick={()=>{setProject(f);navigate('new')}}><Icon name="project"/><span className="truncate">{fileName(f)}</span></button>)}{!data.projects.length&&<button data-row onClick={openFolder}><Icon name="folder"/>{t('add')}</button>}</Glide></div>
+ {!!data.tasks.length&&<><div className="sideTitle">{t('recent')}</div><div className="sideScroll"><Glide>{data.tasks.slice(0,16).map(r=><button data-row key={r.id} aria-current={id===r.id?'page':undefined} title={r.goal} onClick={()=>open(r.id)}><i className={'dot '+phase(r)}/><span className="truncate">{r.goal}</span></button>)}</Glide></div></>}
+ <footer><button onClick={()=>settings(true)}><Icon name="local"/>{t('local')} · {Number(data.available.codex)+Number(data.available.claude)} Agent</button><Tool name="settings" title="settings" onClick={()=>settings(true)}/></footer>
+ </aside>}
+ <main>{task?<Review key={task.id+'-'+task.runs.length} task={task} act={act} busy={busy} flash={flash}/>:<div className={'center '+(page==='new'?'home':'list')} key={page}>
+ {page==='new'?<>
+ <h1>{t('hello')}</h1>
+ <div className="box"><div className="composer"><textarea ref={entry} value={draft} aria-label={t('goal')} maxLength={6000} placeholder={t('prompt')} onChange={e=>edit(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&e.nativeEvent.keyCode!==229){e.preventDefault();start()}}}/>
+ <div className="line"><Tool name="folder" title="add" onClick={openFolder}/><small><Icon name="readonly"/>{t('readonly')}</small><div className="spacer"/>
+ <Pick title="lead" value={agent} options={agents} change={choose} render={a=><AgentName agent={a}/>}/>
+ <button className="send" aria-label={t('start')} title={t('start')} disabled={busy||!draft.trim()} onClick={start}><Icon name="go" size={19}/></button></div></div>
+ <div className="line lower">{active?<Pick title="proj" options={data.projects} value={active} change={setProject} render={f=><><Icon name="project"/><span className="truncate">{fileName(f)}</span></>}/>:<button onClick={openFolder}><Icon name="project"/>{t('folder')}</button>}
+ <div className="segments">{modes.map(m=><button key={m} aria-pressed={mode===m} onClick={()=>select(m)}><Icon name={m} size={14}/>{t(m)}</button>)}</div></div></div>
+ <small className="hint">{t(mode==='parallel'?agent==='demo'?'parallelDemo':'compare':mode==='review'?'plan':agent==='demo'?'note':'trust')}</small>
+ </>:<><h2>{t(page)}</h2><div className="filter"><Icon name="search"/><input ref={filter} value={query} placeholder={t('search')} aria-label={t('search')} onChange={e=>search(e.target.value)}/>{query&&<Tool name="close" title="clear" onClick={()=>search('')}/>}</div></>}
+ {page==='new'&&!list.length?<section className="examples"><h4>{t('tips')}</h4><Glide>{['one','two','three'].map((item,i)=><button key={item} data-row onClick={()=>{edit(t(item));select(modes[i]);entry.current?.focus()}}><Icon name={modes[i]}/>{t(item)}<Icon name="right" size={14}/></button>)}</Glide></section>:<section>
+ {page==='new'&&<h4>{t('recent')}<button onClick={()=>navigate('all')}>{t('show')}<Icon name="right" size={12}/></button></h4>}
+ <Glide>{list.slice(0,page==='new'?5:undefined).map(r=><button data-row key={r.id} className="taskRow" onClick={()=>open(r.id)}><Icon name={r.mode}/><span className="truncate">{r.goal}</span><small>{r.folder==='demo'?t('demo'):fileName(r.folder)}</small><span className={'status '+phase(r)}>{t(phase(r))}</span></button>)}</Glide>
+ {!list.length&&<div className="blank"><Icon name="task" size={32}/><h3>{t(query?'noMatch':'none')}</h3><small>{t(page==='waiting'?'empty':page==='complete'?'emptyComplete':'history')}</small><button onClick={()=>navigate('new')}><Icon name="add"/>{t('new')}</button></div>}
+ </section>}
+ </div>}</main>
+ {note&&<div className="toast" role="status">{t(note)}</div>}
+ {config&&<Modal title="settings" close={()=>settings(false)}><div className="line">{t('appearance')}<Pick title="appearance" value={theme} options={themes} change={appearance}/></div><div className="line">{t('lang')}<Pick title="lang" value={lang} options={['zh-CN','en']} change={s=>{setLang(s);language(s)}} render={s=>s==='en'?'English':'简体中文'}/></div>
+ <h3>{t('agents')}</h3>{agents.slice(0,2).map(a=><div className="line" key={a}><strong><AgentName agent={a}/></strong><small>{t(data.available[a]?'ok':'offline')}</small></div>)}<p>{t('connection')}</p><button onClick={()=>act({kind:'sync'})}>{t('refresh')}</button></Modal>}
+ {confirm&&'agent' in confirm&&<Modal title="confirm" close={()=>ask(undefined)}><p>{t('trust')}</p><strong>{confirm.kind==='start'&&confirm.mode==='parallel'?'Codex + Claude Code':label(confirm.agent)}</strong><code>{confirm.kind==='start'?confirm.folder:task?.folder}</code><div className="actions"><button onClick={()=>ask(undefined)}>{t('decline')}</button><button className="primary" onClick={()=>act(confirm,true)}>{t('confirm')}</button></div></Modal>}
+ </div></MotionConfig>
+}
+
+

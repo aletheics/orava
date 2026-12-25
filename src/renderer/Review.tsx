@@ -1,0 +1,41 @@
+import {useState} from 'react'
+import {phase,nextAgent,type Task,type Agent,type Action} from '../shared/contracts'
+import {AgentName,Icon,Pick,Tool,fileName} from './ui'
+import {t} from './i18n'
+export function Review({task,act,busy,flash}:{task:Task;act:(a:Action)=>void;busy:boolean;flash:(s:string)=>void}){
+ const state=phase(task),last=task.runs.at(-1)!,idle=state!=='running'&&!task.approved
+ const [details,toggle]=useState(true)
+ const [agent,choose]=useState<Agent>(state==='handoff'?nextAgent(last.agent):last.agent)
+ const [draft,edit]=useState(state==='handoff'?t('request'):state==='failed'||state==='stopped'?last.input:'')
+ const [context,attach]=useState(state==='handoff')
+ const packet=()=>t('goal')+'\n'+task.goal+'\n\n'+t('prior')+'\n'+task.runs.slice(-2).map(r=>r.output?(r.agent+'\n'+(r.output.length>19000?t('excerpt')+'\n':'')+r.output.slice(-19000)):'').join('\n\n')+'\n\n'
+ const [prefix,setPrefix]=useState(context?packet():'')
+ const running=state==='running'
+ return <div className="reviewPage">
+ <header className="line taskHead"><span className="truncate" title={task.goal}>{task.goal}</span><span className={'status '+state}>{t(state)}</span><Tool name="export" title="export" onClick={()=>act({kind:'export',id:task.id})}/><Tool name="task" title="reveal" onClick={()=>toggle(!details)}/></header>
+ <div className="split"><div className="work"><div className="scroll" key={task.runs.length}><div className="thread">
+ <p className="question" dir="auto">{task.goal}</p>
+ <div className={task.mode==='parallel'?'outputs compare':'outputs'}>{task.runs.map((r,i)=><article key={i}>
+ <div className="line"><strong><AgentName agent={r.agent}/></strong><small>{t('run',{index:i+1})}</small>{r.output&&<Tool name="copy" title="copy" onClick={()=>navigator.clipboard.writeText(r.output).then(()=>flash('copied'),()=>flash('hostError'))}/>}</div>
+ {i>0&&r.input!==task.goal&&<details><summary>{t('input')}</summary><pre>{r.input}</pre></details>}
+ {r.output&&<pre dir="auto">{r.output}</pre>}{r.output.length===40000&&<small>{t('truncated')}</small>}
+ {r.state==='running'&&<p className="muted"><span className="pulse"/>{t('sending')}</p>}{r.error&&<pre className="error">{r.error}</pre>}
+ </article>)}</div>
+ </div></div>
+ {running&&<div className="actions"><small>{t('runningHint')}</small><button onClick={()=>act({kind:'stop',id:task.id})}><Icon name="stop"/>{t('stop')}</button></div>}
+ {idle&&<div className="composer follow">
+ <small>{t(context?'next':'context')}</small>
+ <textarea aria-label={t('input')} maxLength={60000} value={prefix+draft} placeholder={t('revision')} onChange={e=>{setPrefix('');edit(e.target.value)}}/>
+ <div className="line"><Pick title="lead" options={agent==='demo'?['demo']:['codex','claude']} value={agent} change={choose} render={a=><AgentName agent={a}/>}/>
+ {!context&&last.output&&<button onClick={()=>{attach(true);setPrefix(packet())}}><Icon name="add"/>{t('prior')}</button>}
+ <button className="primary" disabled={busy||!(prefix+draft).trim()||(prefix+draft).length>60000} onClick={()=>act({kind:'continue',agent,id:task.id,input:(prefix+draft).trim()})}>{t(state==='handoff'?'return':'send')}<Icon name="right"/></button></div>
+ </div>}
+ </div>
+ {details&&<aside className="details"><h3>{t('info')}</h3><p><Icon name="project"/>{task.folder==='demo'?t('demo'):fileName(task.folder)}</p><p><Icon name={task.mode}/>{t(task.mode)}</p>
+ {task.runs.map((r,i)=><section key={i}><strong><AgentName agent={r.agent}/></strong><p><span className={'status '+r.state}>{t(r.state)}</span>{r.end&&<small>{t('duration',{seconds:((r.end-r.start)/1000).toFixed(1)})}</small>}</p>
+ {r.tools.length>0&&<details open><summary>{t('tools')} · {r.tools.length}</summary>{r.tools.map((s,j)=><code key={j}>{s}</code>)}</details>}</section>)}
+ {task.approved&&<small>{new Date(task.approved).toLocaleString()}</small>}</aside>}
+ </div>
+ {state==='waiting'&&<div className="actions approval"><small>{t('reviewHint')}</small><button className="primary" disabled={busy} onClick={()=>act({kind:'approve',id:task.id})}><Icon name="tick"/>{t('approve')}</button></div>}
+ </div>
+}

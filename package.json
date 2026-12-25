@@ -1,0 +1,66 @@
+{
+  "name": "orava",
+  "productName": "Orava",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A local desktop workspace for comparing and reviewing coding agent runs",
+  "author": "aletheics",
+  "license": "MIT",
+  "repository": "github:aletheics/orava",
+  "main": "out/main/index.js",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "preview": "electron-vite preview",
+    "build": "npm run typecheck && electron-vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "smoke": "node tests/smoke.cjs",
+    "architecture:check": "node scripts/check.mjs",
+    "lint": "npm run architecture:check && npm run typecheck",
+    "format:check": "prettier --check src tests scripts electron.vite.config.ts",
+    "dist:win": "npm run build && electron-builder --win --dir"
+  },
+  "build": {
+    "appId": "io.github.aletheics.orava",
+    "files": [
+      "out/**/*"
+    ],
+    "directories": {
+      "buildResources": "build"
+    },
+    "extraResources": [
+      {
+        "from": "build/icon.png",
+        "to": "icon.png"
+      }
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": true
+    }
+  },
+  "devDependencies": {
+    "@base-ui/react": "^1.0.0",
+    "@hugeicons/core-free-icons": "^1.1.1",
+    "@hugeicons/react": "^1.1.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "electron": "44.9.2",
+    "electron-builder": "^26.0.12",
+    "electron-vite": "^4.0.0",
+    "i18next": "^25.2.0",
+    "motion": "^12.20.0",
+    "playwright-core": "^1.55.0",
+    "prettier": "^3.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

@@ -15,7 +15,7 @@ small,.muted,kbd,.sideTitle,h4,.hint,summary{color:var(--muted);font:inherit;fon
 .shell{height:100dvh;display:grid;grid-template-columns:244px minmax(0,1fr);grid-template-rows:43px minmax(0,1fr);padding:0 8px 8px 0;user-select:none}
 .shell.collapsed{grid-template-columns:0 1fr;padding-left:8px}
 .bar{grid-column:1/-1;-webkit-app-region:drag;padding:0 150px 0 17px;gap:5px;position:relative}
-.bar img{width:24px;height:24px;border-radius:var(--sm)}
+.bar img{width:24px;height:24px;border-radius:var(--sm);background:#fff}
 .bar b{font-size:15px;letter-spacing:-.5px;margin:0 79px 0 3px}
 .bar small{position:absolute;left:50%;transform:translateX(-50%);max-width:30%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bar button{-webkit-app-region:no-drag}

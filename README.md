@@ -1,70 +1,140 @@
-# Orava
+<h1 align="center">
+  <a href="https://github.com/aletheics/orava"><img src="build/icons/512x512.png" alt="Orava" width="64" valign="middle" /></a> Orava
+</h1>
 
-Orava is a local-first desktop workspace for running, comparing, and reviewing coding-agent work.
+<p align="center">
+  <img src="https://img.shields.io/badge/license-MIT-08C?style=flat" alt="License: MIT" />
+  <img src="https://img.shields.io/badge/Node.js-22.16%2B-339933?style=flat&amp;logo=nodedotjs&amp;logoColor=white" alt="Node.js 22.16 or newer" />
+  <img src="https://img.shields.io/badge/Electron-44-47848F?style=flat&amp;logo=electron&amp;logoColor=white" alt="Built with Electron" />
+  <img src="https://img.shields.io/badge/PRs-welcome-08C?style=flat" alt="Pull requests welcome" />
+</p>
 
-> **From agent output to an approved result.**
+<p align="center">
+  <sub><a href="README.md">English</a> · <a href="README.zh-CN.md">简体中文</a></sub>
+</p>
 
-Most agent tools make it easy to start a conversation. Complex work still needs planning, handoff, review, and a record of what happened. Orava gives those steps one calm desktop workspace.
+<h2 align="center">From agent output to an approved result.</h2>
 
-## What it does
+<p align="center">
+  Orava is a local-first desktop workspace for running, comparing, and reviewing coding-agent work.<br />
+  Keep the goal, the project, every run, the handoff, and the final decision together in one calm place.
+</p>
 
-- **Task-first workflow** keeps the goal, project, mode, runs, handoff, and approval together.
-- **Solo, parallel, and review modes** let you run one agent, compare two agents, or pass a result to another reviewer.
-- **Evidence-aware review** shows output, tools, duration, failure state, and the next decision in one view.
-- **Local-first persistence** stores task history in a local SQLite database.
-- **Controlled connectors** run Claude Code and Codex from a supervised utility process with read-only defaults.
-- **Demo mode** provides a deterministic, cost-free path for onboarding, UI checks, and screenshots.
-- **Focused desktop UI** uses a compact project sidebar, a centered task composer, a sheet-like work area, and a collapsible review panel.
+<p align="center">
+  <strong>Goal</strong> → <strong>Run</strong> → <strong>Compare</strong> → <strong>Hand off</strong> → <strong>Review</strong> → <strong>Approve</strong>
+</p>
 
-![Orava workspace](build/icons/512x512.png)
+Most agent tools make it easy to start a conversation. Complex work still needs planning, handoff, review, and a record of what happened. Orava gives those steps one desktop workspace instead of scattering them across terminals, notes, and chat history.
 
-## Quick start
+## Features
 
-Requirements are Node.js 22 or newer and npm.
+<table>
+<tr>
+<td width="30%" valign="top"><strong>Task-first workflow</strong></td>
+<td>Goal, project, mode, agent runs, handoff text, approval, and export live on one task record. A task is the root object — conversations are just one kind of activity inside it.</td>
+</tr>
+<tr>
+<td width="30%" valign="top"><strong>Solo, Compare, and Handoff modes</strong></td>
+<td>Run one agent, send the same task to two agents in parallel, or pass a result to an independent reviewer with an editable handoff prompt.</td>
+</tr>
+<tr>
+<td width="30%" valign="top"><strong>Evidence-aware review</strong></td>
+<td>Output, tool activity, duration, failure state, and the next decision sit in one panel so you can judge the result instead of guessing.</td>
+</tr>
+<tr>
+<td width="30%" valign="top"><strong>Local-first persistence</strong></td>
+<td>Task history is stored in a local SQLite database. Runs interrupted by a restart are recovered as stopped, never left looking active.</td>
+</tr>
+<tr>
+<td width="30%" valign="top"><strong>Controlled connectors</strong></td>
+<td>Claude Code and Codex launch from a supervised utility process with read-only defaults, timeouts, and termination handling.</td>
+</tr>
+<tr>
+<td width="30%" valign="top"><strong>Offline demo</strong></td>
+<td>A deterministic agent returns simulated output for onboarding, UI checks, and screenshots. It reads no files, calls no provider, and costs nothing.</td>
+</tr>
+<tr>
+<td width="30%" valign="top"><strong>Focused desktop UI</strong></td>
+<td>Compact project sidebar, centered task composer, sheet-like work area, and a collapsible review panel — with light/dark themes and English or Simplified Chinese copy.</td>
+</tr>
+</table>
 
-```bash
-npm install
-npm run dev
-```
+**Also in the box:**
 
-Build the desktop application:
+- **Approve and export**: Approve a task waiting for review and export its JSON record.
+- **Retry, stop, and continue**: Stop a running task, retry a failed one, and keep partial results from parallel runs instead of blocking the whole task.
+- **Read-only by default**: Claude Code starts in plan mode with `Read,Glob,Grep`; Codex starts with `--sandbox read-only`.
+- **Trusted-projects prompt**: Orava warns that selected CLIs may send task and project data to providers and incur charges.
+- **Appearance and language**: Choose light, dark, or system appearance, and switch between English and Simplified Chinese at any time.
 
-```bash
-npm run build
-```
+## Supported agents
 
-Run the checks:
+Orava is a GUI and orchestration layer. It does not implement a model; it launches the agent CLIs you already have installed.
 
-```bash
-npm run format:check
-npm run typecheck
-npm test
-npm run architecture:check
-```
+<p>
+  <kbd>Demo</kbd> &nbsp;
+  <kbd>Claude Code</kbd> &nbsp;
+  <kbd>Codex</kbd> &nbsp;
+  <kbd>+ any connector you add</kbd>
+</p>
 
-## First task
+| Agent | How Orava runs it | Default safety |
+| --- | --- | --- |
+| **Demo** | Built in; sleeps briefly and returns local simulated output. | Reads no files, makes no network calls. |
+| **Claude Code** | `claude -p --verbose --output-format stream-json --permission-mode plan --tools Read,Glob,Grep` | Read-only plan mode. |
+| **Codex** | `codex exec --sandbox read-only --skip-git-repo-check --json -`, prompt written to stdin. | Read-only sandbox. |
 
-1. Start Orava and keep the `demo` Agent selected.
-2. Type a goal such as `梳理这个项目的架构`.
-3. Choose **单独运行**, **并行对比**, or **交接复核**.
-4. Start the task and open the result from the task list.
-5. Edit the handoff or review prompt in the composer.
-6. Approve the task or export its JSON record.
-
-The demo connector reads no files, calls no provider, and never changes a project. It is the recommended first-run experience.
-
-## Connect real agents
-
-Orava searches `PATH` for `claude` and `codex`. Set an override when needed:
+Orava searches `PATH` and common local bin folders for `claude` and `codex`. Set an override when needed:
 
 ```powershell
 $env:ORAVA_CLAUDE_PATH = 'C:\tools\claude.exe'
 $env:ORAVA_CODEX_PATH = 'C:\tools\codex.exe'
 ```
 
-The Claude Code connector starts a read-only planning run with stream JSON output. The Codex connector starts `codex exec` with a read-only sandbox and JSON events. Orava keeps provider-specific event parsing in `src/agent-host/connectors.ts`.
+> **Use trusted projects only.** Prompts and project content may be sent to the provider used by the selected CLI, and provider charges may apply.
 
-Only choose projects you trust. Prompts and project content may be sent to the provider used by the selected CLI and provider charges may apply.
+## Quick start
+
+Requirements: Node.js 22.16 or newer and npm (pnpm also works).
+
+```bash
+npm install
+npm run dev
+```
+
+Start a new task:
+
+1. Start Orava and keep the `demo` agent selected.
+2. Type a goal such as `Map the project architecture`.
+3. Choose **Solo**, **Compare**, or **Handoff** (单独运行 / 并行对比 / 交接复核).
+4. Start the task and open the result from the task list.
+5. Edit the handoff or review prompt in the composer.
+6. Approve the task or export its JSON record.
+
+The demo connector is the recommended first-run experience.
+
+### Build and checks
+
+```bash
+npm run build            # typecheck and build main, preload, and renderer bundles
+npm run dist:win         # package an unpacked Windows app directory
+```
+
+```bash
+npm run format:check
+npm run typecheck
+npm test
+npm run architecture:check
+npm run build
+```
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Electron app with hot reload. |
+| `npm run preview` | Preview the production build. |
+| `npm run lint` | Run the architecture check and TypeScript typecheck. |
+| `npm run smoke` | Launch the built app in a temporary profile and verify it starts. |
+| `npm test` | Run domain tests with `tsx --test`. |
 
 ## Architecture
 
@@ -84,7 +154,7 @@ Agent host
   └─ Codex connector
 ```
 
-The renderer never starts a process or reads the filesystem. IPC actions are validated. Agent processes run in the utility host with `shell: false`, timeouts, and termination handling. The renderer uses `sandbox: true`, `contextIsolation: true`, and `nodeIntegration: false`. External navigation and permission requests are blocked.
+The renderer never starts a process or reads the filesystem. IPC actions are validated in shared contracts and again in the main process. The preload exposes only `send` and `subscribe`. Agent processes run in the utility host with `shell: false`, timeouts, and termination handling. The renderer uses `sandbox: true`, `contextIsolation: true`, and `nodeIntegration: false`. External navigation, new windows, and permission requests are blocked.
 
 Read the detailed documents:
 
@@ -93,6 +163,7 @@ Read the detailed documents:
 - [Product strategy](docs/ORAVA_STRATEGY.md)
 - [Contributing in English](CONTRIBUTING.md)
 - [中文贡献指南](CONTRIBUTING.zh-CN.md)
+- [Security policy](SECURITY.md)
 - [Agent guidance](AGENTS.md)
 
 ## Project layout
@@ -101,15 +172,16 @@ Read the detailed documents:
 src/main/          Electron lifecycle, native dialogs, IPC, host supervision
 src/preload/       Typed contextBridge API
 src/renderer/      React UI, themes, localization, task review
-src/shared/        Domain contracts and state helpers
+src/shared/        Domain contracts, state helpers, locale catalogs
 src/agent-host/    SQLite state, demo runner, agent adapters
+public/            Static assets served to the renderer
 scripts/           Architecture checks
 tests/             Domain and smoke tests
 docs/              Architecture, connector, and product documents
 build/             Installer resources and application icons
 ```
 
-The local `references/` directory contains Kettu research material and is ignored by Git. The local `.claude/` skills are project instructions and are also ignored by Git.
+The local `references/` directory contains research material and is ignored by Git. The local `.claude/` skills are project instructions and are also ignored by Git.
 
 ## Roadmap
 
@@ -137,6 +209,13 @@ The local `references/` directory contains Kettu research material and is ignore
 - Team workspaces and audit records
 - Template and connector marketplace
 - Mobile approval surface
+
+## Community and support
+
+- **Issues and ideas**: Open an issue on [GitHub](https://github.com/aletheics/orava/issues).
+- **Security**: Do not report vulnerabilities publicly. Follow the [security policy](SECURITY.md).
+- **Contributing**: Read [CONTRIBUTING.md](CONTRIBUTING.md) or the [中文贡献指南](CONTRIBUTING.zh-CN.md) before opening a pull request.
+- **Agents working on this repo**: See [AGENTS.md](AGENTS.md).
 
 ## License
 

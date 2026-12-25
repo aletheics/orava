@@ -190,7 +190,6 @@ export default function App() {
               {t('back')}
             </button>
           )}
-          <small>{task ? fileName(task.folder) : t('workspace')}</small>
         </div>
         {sidebar && (
           <aside className="side">

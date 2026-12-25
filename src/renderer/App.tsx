@@ -61,7 +61,7 @@ export default function App() {
       update(s)
       if (first.current) {
         first.current = false
-        choose(s.available.codex ? 'codex' : s.available.claude ? 'claude' : 'demo')
+        choose(agents.find((a) => s.available[a]) ?? 'codex')
       }
       if (s.projects[0] !== folderRef.current) {
         folderRef.current = s.projects[0]
@@ -99,7 +99,7 @@ export default function App() {
   }, [config, confirm])
   async function act(a: Action, confirmed = false) {
     if (busy) return
-    if ((a.kind === 'start' || a.kind === 'continue') && a.agent !== 'demo') {
+    if (a.kind === 'start' || a.kind === 'continue') {
       if (a.kind === 'start' && !active) {
         flash('choose')
         return
@@ -145,7 +145,7 @@ export default function App() {
         goal: draft.trim(),
         agent,
         mode,
-        folder: agent === 'demo' ? 'demo' : active,
+        folder: active,
       })
   }
   if (!data) return <div className="loading">{t(note || 'applying')}</div>
@@ -180,9 +180,7 @@ export default function App() {
               {t('back')}
             </button>
           )}
-          <small>
-            {task ? (task.folder === 'demo' ? t('demo') : fileName(task.folder)) : t('workspace')}
-          </small>
+          <small>{task ? fileName(task.folder) : t('workspace')}</small>
         </div>
         {sidebar && (
           <aside className="side">
@@ -313,7 +311,7 @@ export default function App() {
                           className="send"
                           aria-label={t('start')}
                           title={t('start')}
-                          disabled={busy || !draft.trim()}
+                          disabled={busy || !draft.trim() || !data.available[agent]}
                           onClick={start}
                         >
                           <Icon name="go" size={19} />
@@ -350,18 +348,14 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+                  {!data.available[agent] && (
+                    <button onClick={() => settings(true)}>
+                      <Icon name="settings" />
+                      {t('missing')}
+                    </button>
+                  )}
                   <small className="hint">
-                    {t(
-                      mode === 'parallel'
-                        ? agent === 'demo'
-                          ? 'parallelDemo'
-                          : 'compare'
-                        : mode === 'review'
-                          ? 'plan'
-                          : agent === 'demo'
-                            ? 'note'
-                            : 'trust',
-                    )}
+                    {t(mode === 'parallel' ? 'compare' : mode === 'review' ? 'plan' : 'trust')}
                   </small>
                 </>
               ) : (
@@ -417,7 +411,7 @@ export default function App() {
                       <button data-row key={r.id} className="taskRow" onClick={() => open(r.id)}>
                         <Icon name={r.mode} />
                         <span className="truncate">{r.goal}</span>
-                        <small>{r.folder === 'demo' ? t('demo') : fileName(r.folder)}</small>
+                        <small>{fileName(r.folder)}</small>
                         <span className={'status ' + phase(r)}>{t(phase(r))}</span>
                       </button>
                     ))}

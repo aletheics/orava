@@ -130,7 +130,7 @@ export function Review({
               <div className="line">
                 <Pick
                   title="lead"
-                  options={agent === 'demo' ? ['demo'] : ['codex', 'claude']}
+                  options={['codex', 'claude']}
                   value={agent}
                   change={choose}
                   render={(a) => <AgentName agent={a} />}
@@ -165,7 +165,7 @@ export function Review({
             <h3>{t('info')}</h3>
             <p>
               <Icon name="project" />
-              {task.folder === 'demo' ? t('demo') : fileName(task.folder)}
+              {fileName(task.folder)}
             </p>
             <p>
               <Icon name={task.mode} />

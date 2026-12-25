@@ -2,6 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
+  agents,
   valid,
   phase,
   nextAgent,
@@ -21,6 +22,7 @@ const tasks: Task[] = db
   .prepare('SELECT body FROM tasks')
   .all()
   .map((r) => JSON.parse(String(r.body)))
+  .filter((t: Task) => t.runs.length && t.runs.every((r) => agents.includes(r.agent)))
   .sort((a, b) => b.created - a.created)
 const projects = db
   .prepare('SELECT path FROM projects ORDER BY rowid DESC')
@@ -41,7 +43,7 @@ function publish() {
     state: {
       tasks,
       projects,
-      available: { demo: true, codex: !!commands.codex, claude: !!commands.claude },
+      available: { codex: !!commands.codex, claude: !!commands.claude },
     },
   })
 }
@@ -76,25 +78,6 @@ function launch(t: Task, agent: Agent, input: string) {
     persist(t)
     publish()
   }
-  if (agent === 'demo') {
-    const en = process.env.LANG?.startsWith('en') || !/[\u3400-\u9fff]/.test(input)
-    const initial = t.runs.length === 1
-    const demo = setTimeout(
-      () => {
-        r.output = en
-          ? initial
-            ? 'Example plan · Reproduce the issue, isolate the smallest change, then compare results.\n\nSend the acceptance criteria to a second reviewer.'
-            : 'Example review · Add a regression case for empty input and record the expected output.'
-          : initial
-            ? '示例方案 · 先复现问题，再缩小改动范围，最后对比修改前后的行为。\n\n建议将验收条件交给另一位审阅者。'
-            : '示例复核 · 补充空输入的回归用例，并记录预期输出。'
-        finish()
-      },
-      initial ? 900 : 1450,
-    )
-    live.set(r, () => clearTimeout(demo))
-    return
-  }
   const cmd = commands[agent]
   if (!cmd) return finish('CLI unavailable')
   try {
@@ -118,15 +101,12 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
   }
   if (a.kind === 'folder' || a.kind === 'export') return 'invalid'
   if (a.kind === 'start') {
-    if (a.agent !== 'demo' && !projects.includes(a.folder)) return 'invalid'
-    if (
-      a.agent !== 'demo' &&
-      (!commands[a.agent] || (a.mode === 'parallel' && (!commands.codex || !commands.claude)))
-    )
+    if (!projects.includes(a.folder)) return 'invalid'
+    if (!commands[a.agent] || (a.mode === 'parallel' && (!commands.codex || !commands.claude)))
       return 'missing'
     const t: Task = {
       goal: a.goal,
-      folder: a.agent === 'demo' ? 'demo' : a.folder,
+      folder: a.folder,
       mode: a.mode,
       id: randomUUID(),
       created: Date.now(),
@@ -150,8 +130,8 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
     persist(t)
     return
   }
-  if (a.kind === 'continue' && (t.folder === 'demo') === (a.agent === 'demo')) {
-    if (a.agent !== 'demo' && (!projects.includes(t.folder) || !commands[a.agent])) return 'missing'
+  if (a.kind === 'continue') {
+    if (!projects.includes(t.folder) || !commands[a.agent]) return 'missing'
     launch(t, a.agent, a.input)
     return
   }

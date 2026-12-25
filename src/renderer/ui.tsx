@@ -70,13 +70,7 @@ export function AgentName({ agent, size = 17 }: { agent: Agent; size?: number })
   return (
     <>
       <span className="mark" aria-hidden>
-        {agent === 'claude' ? (
-          <Claude.Color size={size} />
-        ) : agent === 'codex' ? (
-          <OpenAI size={size} />
-        ) : (
-          <Icon name="local" />
-        )}
+        {agent === 'claude' ? <Claude.Color size={size} /> : <OpenAI size={size} />}
       </span>
       {label(agent)}
     </>

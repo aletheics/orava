@@ -6,7 +6,7 @@ import { createInterface } from 'node:readline'
 import type { Agent, Run } from '../shared/contracts'
 export type Command = { file: string; args: string[] }
 const windows = process.platform === 'win32'
-export function detect(name: Exclude<Agent, 'demo'>): Command | undefined {
+export function detect(name: Agent): Command | undefined {
   const override = process.env['ORAVA_' + name.toUpperCase() + '_PATH']
   const dirs = [
     ...(process.env.PATH || '').split(delimiter),

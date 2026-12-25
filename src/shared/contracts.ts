@@ -1,4 +1,4 @@
-export const agents = ['codex', 'claude', 'demo'] as const
+export const agents = ['codex', 'claude'] as const
 export type Agent = (typeof agents)[number]
 export type Mode = 'solo' | 'parallel' | 'review'
 export type State = 'running' | 'failed' | 'stopped' | 'done'
@@ -45,7 +45,7 @@ export function phase(t: Task) {
   return t.mode === 'review' && t.runs.length === 1 ? 'handoff' : 'waiting'
 }
 export function nextAgent(agent: Agent): Agent {
-  return agent === 'codex' ? 'claude' : agent === 'claude' ? 'codex' : 'demo'
+  return agent === 'codex' ? 'claude' : 'codex'
 }
 export function valid(a: Action): boolean {
   if (!a || typeof a !== 'object') return false

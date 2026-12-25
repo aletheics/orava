@@ -300,18 +300,6 @@ button.primary:enabled:hover {
 .send {
   border-radius: 50%;
 }
-.side [data-row]:first-child:has(kbd),
-.blank button:enabled {
-  background: var(--accent);
-  color: var(--on);
-}
-.side [data-row] kbd {
-  color: inherit;
-  opacity: 0.8;
-}
-.side [data-row]:has(kbd):hover {
-  opacity: 0.86;
-}
 .mark {
   display: inline-flex;
   color: var(--ink);

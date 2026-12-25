@@ -1,53 +1,126 @@
-import {app,BrowserWindow,dialog,ipcMain,session,utilityProcess} from 'electron'
-import {join} from 'node:path'
-import {pathToFileURL} from 'node:url'
-import {writeFile} from 'node:fs/promises'
-import {valid,type Action,type Snapshot} from '../shared/contracts'
-if(process.env.ORAVA_HOME&&!app.isPackaged)app.setPath('userData',process.env.ORAVA_HOME)
-const dev=!app.isPackaged&&process.env.ELECTRON_RENDERER_URL
-const page=dev||pathToFileURL(join(__dirname,'../renderer/index.html')).href
-let quitting=false
-if(!app.requestSingleInstanceLock())app.quit()
-else app.whenReady().then(async()=>{
- const icon=app.isPackaged?join(process.resourcesPath,'icon.png'):join(__dirname,'../../build/icon.png')
- const win=new BrowserWindow({width:1440,height:880,minWidth:830,minHeight:600,show:false,icon,title:'Orava',autoHideMenuBar:true,titleBarStyle:'hidden',titleBarOverlay:process.platform==='darwin'?false:{color:'#00000000',symbolColor:'#888888',height:42},webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,preload:join(__dirname,'../preload/index.js')}})
- app.on('second-instance',()=>{if(win.isMinimized())win.restore();win.focus()})
- win.removeMenu()
- win.webContents.on('will-navigate',e=>e.preventDefault())
- win.webContents.setWindowOpenHandler(()=>({action:'deny'}))
- session.defaultSession.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false))
- session.defaultSession.setPermissionCheckHandler(()=>false)
- const host=utilityProcess.fork(join(__dirname,'host.js'),[app.getPath('userData')],{serviceName:'Orava Agents'})
- const pending=new Map<number,(v:string)=>void>()
- let sequence=0,dead=false
- let latest:Snapshot|undefined
- host.on('message',m=>{
- if(m.state){latest=m.state;if(!win.isDestroyed())win.webContents.send('orava:state',latest)}
- if(m.seq){pending.get(m.seq)?.(m.error||'');pending.delete(m.seq)}
- })
- host.on('exit',()=>{dead=true;for(const done of pending.values())done('hostError');pending.clear();if(quitting)app.quit();else{dialog.showErrorBox('Orava','Agent host stopped. Restart Orava.');app.quit()}})
- win.on('close',e=>{if(dead)return;e.preventDefault();if(quitting)return;quitting=true;win.hide();host.postMessage({kind:'shutdown'});setTimeout(()=>{if(!dead)host.kill()},3500).unref()})
- ipcMain.handle('orava:action',async(e,a:Action)=>{
- if(e.sender!==win.webContents||!e.senderFrame||e.senderFrame!==win.webContents.mainFrame||new URL(e.senderFrame.url).href!==new URL(page).href||!valid(a)||dead||quitting)return 'invalid'
- try{
- if(a.kind==='export'){
- const task=latest?.tasks.find(t=>t.id===a.id)
- if(!task)return 'invalid'
- const save=await dialog.showSaveDialog(win,{defaultPath:'orava-'+task.id.slice(0,8)+'.json',filters:[{name:'JSON',extensions:['json']}]})
- if(save.filePath)await writeFile(save.filePath,JSON.stringify(task,null,2),'utf8')
- return save.filePath?'saved':''
- }
- let action:Action|{kind:'add';folder:string}=a
- if(a.kind==='folder'){
- const picked=await dialog.showOpenDialog(win,{properties:['openDirectory']})
- if(!picked.filePaths[0])return ''
- action={kind:'add',folder:picked.filePaths[0]}
- }
- if(dead||quitting)return 'hostError'
- const seq=++sequence
- return await new Promise<string>(resolve=>{pending.set(seq,resolve);host.postMessage({action,seq})})
- }catch{return 'hostError'}
- })
- win.once('ready-to-show',()=>win.show())
- await win.loadURL(page)
-})
+import { app, BrowserWindow, dialog, ipcMain, session, utilityProcess } from 'electron'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { writeFile } from 'node:fs/promises'
+import { valid, type Action, type Snapshot } from '../shared/contracts'
+if (process.env.ORAVA_HOME && !app.isPackaged) app.setPath('userData', process.env.ORAVA_HOME)
+const dev = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
+const page = dev || pathToFileURL(join(__dirname, '../renderer/index.html')).href
+let quitting = false
+if (!app.requestSingleInstanceLock()) app.quit()
+else
+  app.whenReady().then(async () => {
+    const icon = app.isPackaged
+      ? join(process.resourcesPath, 'icon.png')
+      : join(__dirname, '../../build/icon.png')
+    const win = new BrowserWindow({
+      width: 1440,
+      height: 880,
+      minWidth: 830,
+      minHeight: 600,
+      show: false,
+      icon,
+      title: 'Orava',
+      autoHideMenuBar: true,
+      titleBarStyle: 'hidden',
+      titleBarOverlay:
+        process.platform === 'darwin'
+          ? false
+          : { color: '#00000000', symbolColor: '#888888', height: 42 },
+      webPreferences: {
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        preload: join(__dirname, '../preload/index.js'),
+      },
+    })
+    app.on('second-instance', () => {
+      if (win.isMinimized()) win.restore()
+      win.focus()
+    })
+    win.removeMenu()
+    win.webContents.on('will-navigate', (e) => e.preventDefault())
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+    session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) =>
+      callback(false),
+    )
+    session.defaultSession.setPermissionCheckHandler(() => false)
+    const host = utilityProcess.fork(join(__dirname, 'host.js'), [app.getPath('userData')], {
+      serviceName: 'Orava Agents',
+    })
+    const pending = new Map<number, (v: string) => void>()
+    let sequence = 0,
+      dead = false
+    let latest: Snapshot | undefined
+    host.on('message', (m) => {
+      if (m.state) {
+        latest = m.state
+        if (!win.isDestroyed()) win.webContents.send('orava:state', latest)
+      }
+      if (m.seq) {
+        pending.get(m.seq)?.(m.error || '')
+        pending.delete(m.seq)
+      }
+    })
+    host.on('exit', () => {
+      dead = true
+      for (const done of pending.values()) done('hostError')
+      pending.clear()
+      if (quitting) app.quit()
+      else {
+        dialog.showErrorBox('Orava', 'Agent host stopped. Restart Orava.')
+        app.quit()
+      }
+    })
+    win.on('close', (e) => {
+      if (dead) return
+      e.preventDefault()
+      if (quitting) return
+      quitting = true
+      win.hide()
+      host.postMessage({ kind: 'shutdown' })
+      setTimeout(() => {
+        if (!dead) host.kill()
+      }, 3500).unref()
+    })
+    ipcMain.handle('orava:action', async (e, a: Action) => {
+      if (
+        e.sender !== win.webContents ||
+        !e.senderFrame ||
+        e.senderFrame !== win.webContents.mainFrame ||
+        new URL(e.senderFrame.url).href !== new URL(page).href ||
+        !valid(a) ||
+        dead ||
+        quitting
+      )
+        return 'invalid'
+      try {
+        if (a.kind === 'export') {
+          const task = latest?.tasks.find((t) => t.id === a.id)
+          if (!task) return 'invalid'
+          const save = await dialog.showSaveDialog(win, {
+            defaultPath: 'orava-' + task.id.slice(0, 8) + '.json',
+            filters: [{ name: 'JSON', extensions: ['json'] }],
+          })
+          if (save.filePath) await writeFile(save.filePath, JSON.stringify(task, null, 2), 'utf8')
+          return save.filePath ? 'saved' : ''
+        }
+        let action: Action | { kind: 'add'; folder: string } = a
+        if (a.kind === 'folder') {
+          const picked = await dialog.showOpenDialog(win, { properties: ['openDirectory'] })
+          if (!picked.filePaths[0]) return ''
+          action = { kind: 'add', folder: picked.filePaths[0] }
+        }
+        if (dead || quitting) return 'hostError'
+        const seq = ++sequence
+        return await new Promise<string>((resolve) => {
+          pending.set(seq, resolve)
+          host.postMessage({ action, seq })
+        })
+      } catch {
+        return 'hostError'
+      }
+    })
+    win.once('ready-to-show', () => win.show())
+    await win.loadURL(page)
+  })

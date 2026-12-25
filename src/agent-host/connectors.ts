@@ -21,6 +21,11 @@ export function detect(name: Agent): Command | undefined {
       ? { file: binary, args: [] }
       : undefined
   if (windows) {
+    const native = name === 'claude' ? '@anthropic-ai/claude-code/bin/claude.exe' : undefined
+    const nativeEntry = native
+      ? dirs.map((d) => join(d, 'node_modules', native)).find((f) => existsSync(f))
+      : undefined
+    if (nativeEntry) return { file: nativeEntry, args: [] }
     const script =
       name === 'claude' ? '@anthropic-ai/claude-code/cli.js' : '@openai/codex/bin/codex.js'
     const entry = dirs.map((d) => join(d, 'node_modules', script)).find((f) => existsSync(f))

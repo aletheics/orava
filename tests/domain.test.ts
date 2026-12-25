@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { nextAgent, phase, valid, type Task } from '../src/shared/contracts'
+import { detect } from '../src/agent-host/connectors'
 
 const task = (mode: Task['mode'] = 'solo'): Task => ({
   id: 'test',
@@ -41,4 +42,18 @@ test('retired connector is rejected', () => {
     } as unknown as import('../src/shared/contracts').Action),
     false,
   )
+})
+
+test('installed Windows Claude Code uses its native executable', () => {
+  if (process.platform !== 'win32') return
+  const previous = process.env.ORAVA_CLAUDE_PATH
+  delete process.env.ORAVA_CLAUDE_PATH
+  try {
+    const command = detect('claude')
+    assert.ok(command)
+    assert.match(command.file, /[\\/]claude\.exe$/i)
+  } finally {
+    if (previous === undefined) delete process.env.ORAVA_CLAUDE_PATH
+    else process.env.ORAVA_CLAUDE_PATH = previous
+  }
 })

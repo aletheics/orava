@@ -153,6 +153,20 @@ summary {
   min-width: 0;
   padding: 4px 10px 0;
   gap: 4px;
+  position: relative;
+}
+.sidebarResize {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  z-index: 3;
+}
+.sidebarResize:hover,
+.sidebarResize:active {
+  background: var(--selected);
 }
 .sideTitle {
   margin: 18px 5px 3px 10px;

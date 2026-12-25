@@ -59,6 +59,7 @@
   "copy": "复制结果",
   "copied": "已复制",
   "sidebar": "切换侧栏",
+  "resizeSidebar": "调整侧栏宽度",
   "trust": "仅选择可信项目。运行会把任务和相关内容交给所选 CLI，可能产生费用。",
   "readonly": "只读分析",
   "sending": "正在等待输出…",

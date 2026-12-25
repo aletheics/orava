@@ -59,6 +59,7 @@
   "copy": "Copy result",
   "copied": "Copied",
   "sidebar": "Toggle sidebar",
+  "resizeSidebar": "Resize sidebar",
   "trust": "Use trusted projects only. Selected CLIs may send task and project data to providers and incur charges.",
   "readonly": "Read-only analysis",
   "sending": "Waiting for output…",

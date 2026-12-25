@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, type PointerEvent as ReactPointerEvent } from 'react'
 import { MotionConfig } from 'motion/react'
 import {
   agents,
@@ -32,6 +32,9 @@ export default function App() {
     [config, settings] = useState(false),
     [lang, language] = useState(initial)
   const [theme, appearance] = useState(localStorage.getItem('theme') || 'system')
+  const [sidebarWidth, setSidebarWidth] = useState(
+    Number(localStorage.getItem('sidebarWidth')) || 244,
+  )
   const [note, flash] = useState(''),
     [busy, lock] = useState(false),
     [confirm, ask] = useState<Action>()
@@ -170,9 +173,28 @@ export default function App() {
         .includes(query.toLowerCase()),
   )
   const openFolder = () => act({ kind: 'folder' })
+  const resizeSidebar = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!sidebar) return
+    const start = event.clientX
+    const width = sidebarWidth
+    const move = (next: PointerEvent) => {
+      const value = Math.max(196, Math.min(420, width + next.clientX - start))
+      setSidebarWidth(value)
+      localStorage.setItem('sidebarWidth', String(value))
+    }
+    const up = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up, { once: true })
+  }
   return (
     <MotionConfig reducedMotion="user">
-      <div className={'shell' + (sidebar ? '' : ' collapsed')}>
+      <div
+        className={'shell' + (sidebar ? '' : ' collapsed')}
+        style={sidebar ? { gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)` } : undefined}
+      >
         <div className="bar">
           <img src="./orava-mark.svg" alt="" />
           <b>Orava</b>
@@ -193,6 +215,13 @@ export default function App() {
         </div>
         {sidebar && (
           <aside className="side">
+            <div
+              className="sidebarResize"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label={t('resizeSidebar')}
+              onPointerDown={resizeSidebar}
+            />
             <Glide>
               {pages.map((p) => (
                 <button

@@ -64,8 +64,7 @@ export type IconName = keyof typeof icons
 export function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   return <HugeiconsIcon icon={icons[name]} size={size} strokeWidth={1.9} aria-hidden />
 }
-export const label = (a: Agent) =>
-  a === 'demo' ? t('demo') : a === 'codex' ? 'Codex' : 'Claude Code'
+export const label = (a: Agent) => (a === 'codex' ? 'Codex' : 'Claude Code')
 export const fileName = (s: string) => s.split(/[\\/]/).pop() || s
 export function AgentName({ agent, size = 17 }: { agent: Agent; size?: number }) {
   return (

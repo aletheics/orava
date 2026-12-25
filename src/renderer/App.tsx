@@ -24,7 +24,7 @@ export default function App() {
   const [query, search] = useState(''),
     [draft, edit] = useState(''),
     [mode, select] = useState<Mode>('solo')
-  const [agent, choose] = useState<Agent>('demo'),
+  const [agent, choose] = useState<Agent>('codex'),
     [config, settings] = useState(false),
     [lang, language] = useState(initial)
   const [theme, appearance] = useState(localStorage.getItem('theme') || 'system')

@@ -4,10 +4,6 @@ Orava keeps provider-specific details inside `src/agent-host/connectors.ts`. The
 
 ## Supported adapters
 
-### Demo
-
-The demo adapter returns deterministic Chinese or English output after a short delay. It is safe for screenshots, UI smoke tests, and onboarding.
-
 ### Claude Code
 
 Orava starts `claude -p --verbose --output-format stream-json --permission-mode plan --tools Read,Glob,Grep`. The adapter consumes JSON lines and extracts assistant text, tool names, and errors.

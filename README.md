@@ -50,10 +50,6 @@ Most agent tools make it easy to start a conversation. Complex work still needs 
 <td>Claude Code and Codex launch from a supervised utility process with read-only defaults, timeouts, and termination handling.</td>
 </tr>
 <tr>
-<td width="30%" valign="top"><strong>Offline demo</strong></td>
-<td>A deterministic agent returns simulated output for onboarding, UI checks, and screenshots. It reads no files, calls no provider, and costs nothing.</td>
-</tr>
-<tr>
 <td width="30%" valign="top"><strong>Focused desktop UI</strong></td>
 <td>Compact project sidebar, centered task composer, sheet-like work area, and a collapsible review panel — with light/dark themes and English or Simplified Chinese copy.</td>
 </tr>
@@ -72,17 +68,15 @@ Most agent tools make it easy to start a conversation. Complex work still needs 
 Orava is a GUI and orchestration layer. It does not implement a model; it launches the agent CLIs you already have installed.
 
 <p>
-  <kbd>Demo</kbd> &nbsp;
   <kbd>Claude Code</kbd> &nbsp;
   <kbd>Codex</kbd> &nbsp;
   <kbd>+ any connector you add</kbd>
 </p>
 
-| Agent | How Orava runs it | Default safety |
-| --- | --- | --- |
-| **Demo** | Built in; sleeps briefly and returns local simulated output. | Reads no files, makes no network calls. |
+| Agent           | How Orava runs it                                                                               | Default safety       |
+| --------------- | ----------------------------------------------------------------------------------------------- | -------------------- |
 | **Claude Code** | `claude -p --verbose --output-format stream-json --permission-mode plan --tools Read,Glob,Grep` | Read-only plan mode. |
-| **Codex** | `codex exec --sandbox read-only --skip-git-repo-check --json -`, prompt written to stdin. | Read-only sandbox. |
+| **Codex**       | `codex exec --sandbox read-only --skip-git-repo-check --json -`, prompt written to stdin.       | Read-only sandbox.   |
 
 Orava searches `PATH` and common local bin folders for `claude` and `codex`. Set an override when needed:
 
@@ -102,16 +96,14 @@ npm install
 npm run dev
 ```
 
-Start a new task:
+Before starting, install and sign in to Claude Code or Codex in your terminal. Orava launches the CLI already installed on your computer.
 
-1. Start Orava and keep the `demo` agent selected.
+1. Add or select a project folder.
 2. Type a goal such as `Map the project architecture`.
 3. Choose **Solo**, **Compare**, or **Handoff** (单独运行 / 并行对比 / 交接复核).
 4. Start the task and open the result from the task list.
 5. Edit the handoff or review prompt in the composer.
 6. Approve the task or export its JSON record.
-
-The demo connector is the recommended first-run experience.
 
 ### Build and checks
 
@@ -128,13 +120,13 @@ npm run architecture:check
 npm run build
 ```
 
-| Command | Purpose |
-| --- | --- |
-| `npm run dev` | Start the Electron app with hot reload. |
-| `npm run preview` | Preview the production build. |
-| `npm run lint` | Run the architecture check and TypeScript typecheck. |
-| `npm run smoke` | Launch the built app in a temporary profile and verify it starts. |
-| `npm test` | Run domain tests with `tsx --test`. |
+| Command           | Purpose                                                           |
+| ----------------- | ----------------------------------------------------------------- |
+| `npm run dev`     | Start the Electron app with hot reload.                           |
+| `npm run preview` | Preview the production build.                                     |
+| `npm run lint`    | Run the architecture check and TypeScript typecheck.              |
+| `npm run smoke`   | Launch the built app in a temporary profile and verify it starts. |
+| `npm test`        | Run domain tests with `tsx --test`.                               |
 
 ## Architecture
 
@@ -149,7 +141,6 @@ Renderer
 
 Agent host
   ├─ SQLite persistence and state transitions
-  ├─ demo connector
   ├─ Claude Code connector
   └─ Codex connector
 ```
@@ -173,7 +164,7 @@ src/main/          Electron lifecycle, native dialogs, IPC, host supervision
 src/preload/       Typed contextBridge API
 src/renderer/      React UI, themes, localization, task review
 src/shared/        Domain contracts, state helpers, locale catalogs
-src/agent-host/    SQLite state, demo runner, agent adapters
+src/agent-host/    SQLite state and agent adapters
 public/            Static assets served to the renderer
 scripts/           Architecture checks
 tests/             Domain and smoke tests
@@ -188,7 +179,7 @@ The local `references/` directory contains research material and is ignored by G
 ### 0.1 — workflow foundation
 
 - Task workspace and task persistence
-- Demo, Claude Code, and Codex connectors
+- Claude Code and Codex connectors
 - Solo, parallel, and handoff review modes
 - Approval and JSON export
 - Light/dark themes and Simplified Chinese/English copy

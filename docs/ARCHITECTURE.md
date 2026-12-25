@@ -15,7 +15,6 @@ Renderer
 
 Agent host
   ├─ SQLite task persistence
-  ├─ demo runner
   ├─ Claude Code adapter
   └─ Codex adapter
 ```
@@ -26,7 +25,7 @@ The renderer never starts a process or reads the filesystem. The preload exposes
 
 - `Task` is the aggregate root. It owns the goal, project folder, mode, creation time, runs, and approval.
 - `Run` is one attempt by one agent. It owns the input, streamed output, tools, state, and timings.
-- `Agent` is a connector identity. The first release has `demo`, `codex`, and `claude`.
+- `Agent` is a connector identity. The current release supports `codex` and `claude`.
 - `phase(task)` derives the user-facing state. The renderer does not invent state transitions.
 - `Action` is the only renderer command. Unknown or malformed actions are rejected.
 

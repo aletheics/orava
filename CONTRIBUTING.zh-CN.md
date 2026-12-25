@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-开发界面时优先使用确定性的 `demo` Agent，它不会访问网络或消耗模型额度。测试真实连接器时，可使用 `ORAVA_CLAUDE_PATH` 或 `ORAVA_CODEX_PATH` 指定 CLI。
+开发界面时使用连接器 fixture 和领域测试。自动化检查不得启动会访问服务商或产生费用的 CLI。测试真实连接器时，可使用 `ORAVA_CLAUDE_PATH` 或 `ORAVA_CODEX_PATH` 指定 CLI。
 
 ## 提交前检查
 
@@ -27,7 +27,7 @@ npm run architecture:check
 npm run build
 ```
 
-界面改动需要检查浅色和深色主题、窄窗口和宽窗口、键盘焦点、长内容、空状态、错误状态、减少动画，以及真实演示任务。可见界面改动请在 PR 中附上前后截图。
+界面改动需要检查浅色和深色主题、窄窗口和宽窗口、键盘焦点、长内容、空状态、错误状态和减少动画。可见界面改动请在 PR 中附上前后截图。
 
 ## Pull Request
 

@@ -50,10 +50,6 @@
 <td>Claude Code 和 Codex 在受监督的 utility 进程中启动，默认只读，并带有超时和终止处理。</td>
 </tr>
 <tr>
-<td width="30%" valign="top"><strong>离线演示模式</strong></td>
-<td>确定性的演示 Agent 会返回模拟输出，适合首次上手、界面检查和截图。它不读取任何文件、不调用任何模型服务，也不产生费用。</td>
-</tr>
-<tr>
 <td width="30%" valign="top"><strong>克制的桌面界面</strong></td>
 <td>紧凑的项目侧栏、居中的任务输入框、纸张式工作区和可折叠的审阅面板，支持浅色/深色主题以及简体中文/英文界面。</td>
 </tr>
@@ -72,17 +68,15 @@
 Orava 是图形界面与编排层，本身不实现模型；它启动的是你本机已经安装好的 Agent CLI。
 
 <p>
-  <kbd>演示模式</kbd> &nbsp;
   <kbd>Claude Code</kbd> &nbsp;
   <kbd>Codex</kbd> &nbsp;
   <kbd>+ 你自行添加的连接器</kbd>
 </p>
 
-| Agent | Orava 如何运行它 | 默认安全策略 |
-| --- | --- | --- |
-| **Demo** | 内置；短暂延迟后返回本地模拟输出。 | 不读文件，不发起网络请求。 |
+| Agent           | Orava 如何运行它                                                                                | 默认安全策略   |
+| --------------- | ----------------------------------------------------------------------------------------------- | -------------- |
 | **Claude Code** | `claude -p --verbose --output-format stream-json --permission-mode plan --tools Read,Glob,Grep` | 只读计划模式。 |
-| **Codex** | `codex exec --sandbox read-only --skip-git-repo-check --json -`，提示词通过标准输入写入。 | 只读沙箱。 |
+| **Codex**       | `codex exec --sandbox read-only --skip-git-repo-check --json -`，提示词通过标准输入写入。       | 只读沙箱。     |
 
 Orava 会在 `PATH` 和常见本地 bin 目录中查找 `claude` 与 `codex`。需要时可以指定路径覆盖：
 
@@ -104,14 +98,12 @@ npm run dev
 
 创建第一个任务：
 
-1. 启动 Orava，保持选中 `demo` Agent。
+1. 在终端安装并登录 Claude Code 或 Codex，然后在 Orava 中添加或选择项目文件夹。
 2. 输入一个目标，例如 `梳理这个项目的架构`。
 3. 选择 **单独运行**、**并行对比** 或 **交接复核**（英文界面为 Solo / Compare / Handoff）。
 4. 开始任务，然后从任务列表中打开结果。
 5. 在输入框中修改交接提示词或审阅提示词。
 6. 批准任务，或者导出它的 JSON 记录。
-
-演示连接器不会读取文件、不会调用服务商，也不会改动项目，是推荐的首次体验方式。
 
 ### 构建与检查
 
@@ -128,13 +120,13 @@ npm run architecture:check
 npm run build
 ```
 
-| 命令 | 用途 |
-| --- | --- |
-| `npm run dev` | 以热更新模式启动 Electron 应用。 |
-| `npm run preview` | 预览生产构建。 |
-| `npm run lint` | 运行架构检查和 TypeScript 类型检查。 |
-| `npm run smoke` | 在临时配置目录中启动已构建的应用，验证能否正常启动。 |
-| `npm test` | 使用 `tsx --test` 运行领域测试。 |
+| 命令              | 用途                                                 |
+| ----------------- | ---------------------------------------------------- |
+| `npm run dev`     | 以热更新模式启动 Electron 应用。                     |
+| `npm run preview` | 预览生产构建。                                       |
+| `npm run lint`    | 运行架构检查和 TypeScript 类型检查。                 |
+| `npm run smoke`   | 在临时配置目录中启动已构建的应用，验证能否正常启动。 |
+| `npm test`        | 使用 `tsx --test` 运行领域测试。                     |
 
 ## 架构
 
@@ -149,7 +141,6 @@ Electron 主进程
 
 Agent host
   ├─ SQLite 持久化与状态流转
-  ├─ Demo 连接器
   ├─ Claude Code 连接器
   └─ Codex 连接器
 ```
@@ -173,7 +164,7 @@ src/main/          Electron 生命周期、原生对话框、IPC、host 监督
 src/preload/       带类型的 contextBridge API
 src/renderer/      React 界面、主题、本地化、任务审阅
 src/shared/        领域契约、状态辅助函数、语言目录
-src/agent-host/    SQLite 状态、演示运行器、Agent 适配器
+src/agent-host/    SQLite 状态和 Agent 适配器
 public/            提供给渲染进程的静态资源
 scripts/           架构检查
 tests/             领域测试和冒烟测试
@@ -188,7 +179,7 @@ build/             安装包资源与应用图标
 ### 0.1 — 工作流基础
 
 - 任务工作台与任务持久化
-- Demo、Claude Code 和 Codex 连接器
+- Claude Code 和 Codex 连接器
 - 单独运行、并行对比和交接复核模式
 - 批准与 JSON 导出
 - 浅色/深色主题与简体中文/英文文案

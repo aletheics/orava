@@ -15,7 +15,7 @@ npm install
 npm run dev
 ```
 
-Use the deterministic `demo` agent while building UI. It avoids network calls and model costs. Set `ORAVA_CLAUDE_PATH` or `ORAVA_CODEX_PATH` only when testing a real connector.
+Use connector fixtures and domain tests while building UI. Do not invoke a provider-backed CLI in automated checks. Set `ORAVA_CLAUDE_PATH` or `ORAVA_CODEX_PATH` only when testing a real connector.
 
 ## Checks before a pull request
 
@@ -27,7 +27,7 @@ npm run architecture:check
 npm run build
 ```
 
-For UI changes, inspect light and dark themes, narrow and wide windows, keyboard focus, long content, empty states, errors, reduced motion, and the running demo task. Include before and after screenshots for visible changes.
+For UI changes, inspect light and dark themes, narrow and wide windows, keyboard focus, long content, empty states, errors, and reduced motion. Include before and after screenshots for visible changes.
 
 ## Pull requests
 

@@ -2,83 +2,141 @@
 
 Orava is a local-first desktop workspace for running, comparing, and reviewing coding-agent work.
 
-It is designed around a task instead of a pile of chat windows. A task can use one agent, run the same prompt in parallel, or hand a result to a second agent for review. Every run stays in a persistent task timeline with its input, output, tools, state, and approval decision.
+> **From agent output to an approved result.**
 
-## Why Orava
+Most agent tools make it easy to start a conversation. Complex work still needs planning, handoff, review, and a record of what happened. Orava gives those steps one calm desktop workspace.
 
-Coding agents are good at different parts of a job. Switching between terminals loses context, hides the handoff, and makes it hard to decide whether a result is ready. Orava provides one calm desktop surface for the work that surrounds an agent.
+## What it does
 
-- **Task-first workspace** keeps the goal, runs, handoffs, and approval in one place.
-- **Three collaboration modes** support solo work, parallel comparison, and reviewer handoff.
-- **Evidence-aware review** keeps outputs, tools, duration, and failure state visible before approval.
-- **Local-first storage** persists projects and tasks in a local SQLite database.
-- **Controlled adapters** run Claude Code and Codex through a sandboxed utility process with read-only defaults.
-- **Demo mode** makes the product usable without API keys or a model account.
+- **Task-first workflow** keeps the goal, project, mode, runs, handoff, and approval together.
+- **Solo, parallel, and review modes** let you run one agent, compare two agents, or pass a result to another reviewer.
+- **Evidence-aware review** shows output, tools, duration, failure state, and the next decision in one view.
+- **Local-first persistence** stores task history in a local SQLite database.
+- **Controlled connectors** run Claude Code and Codex from a supervised utility process with read-only defaults.
+- **Demo mode** provides a deterministic, cost-free path for onboarding, UI checks, and screenshots.
+- **Focused desktop UI** uses a compact project sidebar, a centered task composer, a sheet-like work area, and a collapsible review panel.
 
-## Current status
+![Orava workspace](build/icons/512x512.png)
 
-Orava 0.1 is a working desktop MVP. It includes the shell, task composer, sidebar, task list, review view, handoff editor, approval state, JSON export, theme and language settings, a custom Orava mark, and the initial Claude Code and Codex adapters.
-
-The default `demo` agent is deterministic. It reads no files and calls no model. Use it to explore the workflow before connecting real agents.
-
-## Run locally
+## Quick start
 
 Requirements are Node.js 22 or newer and npm.
 
-```text
+```bash
 npm install
 npm run dev
 ```
 
-For a production build:
+Build the desktop application:
 
-```text
+```bash
 npm run build
 ```
 
-The packaged desktop app uses Electron 44. The repository contains an Electron cache setup for offline Windows development when the normal download is unavailable.
+Run the checks:
 
-## Connect agents
+```bash
+npm run format:check
+npm run typecheck
+npm test
+npm run architecture:check
+```
 
-Orava searches `PATH` for `claude` and `codex`. You can override either executable with `ORAVA_CLAUDE_PATH` or `ORAVA_CODEX_PATH`.
+## First task
 
-The Claude Code adapter starts a read-only planning run with JSON stream output. The Codex adapter starts `codex exec` with a read-only sandbox and JSON events. Orava never exposes `ipcRenderer`, Node, or a child process to the renderer.
+1. Start Orava and keep the `demo` Agent selected.
+2. Type a goal such as `梳理这个项目的架构`.
+3. Choose **单独运行**, **并行对比**, or **交接复核**.
+4. Start the task and open the result from the task list.
+5. Edit the handoff or review prompt in the composer.
+6. Approve the task or export its JSON record.
 
-Only select projects you trust. Prompts and project content may be sent to the provider used by the chosen CLI and provider charges may apply.
+The demo connector reads no files, calls no provider, and never changes a project. It is the recommended first-run experience.
+
+## Connect real agents
+
+Orava searches `PATH` for `claude` and `codex`. Set an override when needed:
+
+```powershell
+$env:ORAVA_CLAUDE_PATH = 'C:\tools\claude.exe'
+$env:ORAVA_CODEX_PATH = 'C:\tools\codex.exe'
+```
+
+The Claude Code connector starts a read-only planning run with stream JSON output. The Codex connector starts `codex exec` with a read-only sandbox and JSON events. Orava keeps provider-specific event parsing in `src/agent-host/connectors.ts`.
+
+Only choose projects you trust. Prompts and project content may be sent to the provider used by the selected CLI and provider charges may apply.
+
+## Architecture
+
+```text
+Electron main
+  ├─ BrowserWindow, native dialogs, trusted IPC, host supervision
+  └─ sandboxed preload
+
+Renderer
+  ├─ task composer, sidebar, task list, review and settings
+  └─ cache view of task state
+
+Agent host
+  ├─ SQLite persistence and state transitions
+  ├─ demo connector
+  ├─ Claude Code connector
+  └─ Codex connector
+```
+
+The renderer never starts a process or reads the filesystem. IPC actions are validated. Agent processes run in the utility host with `shell: false`, timeouts, and termination handling. The renderer uses `sandbox: true`, `contextIsolation: true`, and `nodeIntegration: false`. External navigation and permission requests are blocked.
+
+Read the detailed documents:
+
+- [Architecture](docs/ARCHITECTURE.md)
+- [Connector contract](docs/CONNECTORS.md)
+- [Product strategy](docs/ORAVA_STRATEGY.md)
+- [Contributing in English](CONTRIBUTING.md)
+- [中文贡献指南](CONTRIBUTING.zh-CN.md)
+- [Agent guidance](AGENTS.md)
 
 ## Project layout
 
 ```text
-src/main/          Electron window, permissions, IPC, host supervision
-src/preload/       Narrow contextBridge API
-src/renderer/      React desktop UI, localization, task review experience
-src/shared/        Task contracts and state helpers
-src/agent-host/    Agent adapters, demo runner, SQLite task persistence
-docs/              Product strategy, architecture, and connector notes
-build/             Installer resources and app icons
+src/main/          Electron lifecycle, native dialogs, IPC, host supervision
+src/preload/       Typed contextBridge API
+src/renderer/      React UI, themes, localization, task review
+src/shared/        Domain contracts and state helpers
+src/agent-host/    SQLite state, demo runner, agent adapters
+scripts/           Architecture checks
+tests/             Domain and smoke tests
+docs/              Architecture, connector, and product documents
+build/             Installer resources and application icons
 ```
 
-The `references/` directory contains local research material and is intentionally ignored by Git. The `.claude/` skills are also local project instructions and are not part of the public source tree.
+The local `references/` directory contains Kettu research material and is ignored by Git. The local `.claude/` skills are project instructions and are also ignored by Git.
 
-## Architecture and safety
+## Roadmap
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/CONNECTORS.md](docs/CONNECTORS.md), and [docs/ORAVA_STRATEGY.md](docs/ORAVA_STRATEGY.md).
+### 0.1 — workflow foundation
 
-- Renderer state is a cache view. The agent host owns task state.
-- IPC arguments are validated before they reach the host.
-- The renderer runs with `sandbox`, `contextIsolation`, and `nodeIntegration: false`.
-- External navigation and window creation are blocked.
-- The host runs outside the UI process and is supervised by Electron main.
-- Project paths are chosen through a native dialog instead of being typed into an untrusted IPC call.
+- Task workspace and task persistence
+- Demo, Claude Code, and Codex connectors
+- Solo, parallel, and handoff review modes
+- Approval and JSON export
+- Light/dark themes and Simplified Chinese/English copy
 
-## Verification
+### 0.2 — evidence and project context
 
-```text
-npm run typecheck
-npm test
-npm run architecture:check
-npm run build
-```
+- File and Diff evidence with source locations
+- Per-stage budgets, token and duration summaries
+- Project memory with explicit edit and delete actions
+- Retry, stop, and stage rollback
+- Stronger connector fixtures and GUI smoke coverage
+
+### Later
+
+- Browser and document research workers
+- Remote development hosts
+- Scheduled routines
+- Team workspaces and audit records
+- Template and connector marketplace
+- Mobile approval surface
 
 ## License
 

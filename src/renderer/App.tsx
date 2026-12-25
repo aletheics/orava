@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react'
 import { MotionConfig } from 'motion/react'
 import {
   agents,
+  agentModels,
   phase,
   type Agent,
   type Action,
@@ -27,6 +28,7 @@ export default function App() {
   const [agent, choose] = useState<Agent>(
       localStorage.getItem('defaultAgent') === 'claude' ? 'claude' : 'codex',
     ),
+    [model, chooseModel] = useState<string>(localStorage.getItem('defaultModel') || 'auto'),
     [config, settings] = useState(false),
     [lang, language] = useState(initial)
   const [theme, appearance] = useState(localStorage.getItem('theme') || 'system')
@@ -151,6 +153,7 @@ export default function App() {
         kind: 'start',
         goal: draft.trim(),
         agent,
+        model,
         mode,
         folder: active,
       })
@@ -311,8 +314,23 @@ export default function App() {
                           title="lead"
                           value={agent}
                           options={agents}
-                          change={choose}
+                          change={(value) => {
+                            choose(value)
+                            chooseModel('auto')
+                            localStorage.setItem('defaultAgent', value)
+                            localStorage.setItem('defaultModel', 'auto')
+                          }}
                           render={(a) => <AgentName agent={a} />}
+                        />
+                        <Pick
+                          title="model"
+                          value={model}
+                          options={agentModels[agent]}
+                          change={(value) => {
+                            chooseModel(value)
+                            localStorage.setItem('defaultModel', value)
+                          }}
+                          render={(value) => (value === 'auto' ? t('autoModel') : value)}
                         />
                         <button
                           className="send"

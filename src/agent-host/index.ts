@@ -65,8 +65,8 @@ function stop(t: Task) {
     }
   persist(t)
 }
-function launch(t: Task, agent: Agent, input: string) {
-  const r: Run = { agent, input, output: '', start: Date.now(), state: 'running', tools: [] }
+function launch(t: Task, agent: Agent, input: string, model?: string) {
+  const r: Run = { agent, model, input, output: '', start: Date.now(), state: 'running', tools: [] }
   t.runs.push(r)
   persist(t)
   function finish(error?: string) {
@@ -113,7 +113,7 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
       runs: [],
     }
     tasks.unshift(t)
-    launch(t, a.agent, t.goal)
+    launch(t, a.agent, t.goal, a.model)
     if (t.mode === 'parallel') launch(t, nextAgent(a.agent), t.goal)
     return
   }
@@ -132,7 +132,7 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
   }
   if (a.kind === 'continue') {
     if (!projects.includes(t.folder) || !commands[a.agent]) return 'missing'
-    launch(t, a.agent, a.input)
+    launch(t, a.agent, a.input, a.model)
     return
   }
   return 'invalid'

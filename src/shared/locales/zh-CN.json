@@ -15,6 +15,8 @@
   "parallel": "并行对比",
   "review": "交接复核",
   "lead": "执行者",
+  "model": "模型",
+  "autoModel": "自动",
   "start": "开始任务",
   "folder": "选择项目文件夹",
   "none": "还没有任务",

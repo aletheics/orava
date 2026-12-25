@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { phase, nextAgent, type Task, type Agent, type Action } from '../shared/contracts'
+import {
+  agentModels,
+  phase,
+  nextAgent,
+  type Task,
+  type Agent,
+  type Action,
+} from '../shared/contracts'
 import { AgentName, Icon, Pick, Tool, fileName } from './ui'
 import { t } from './i18n'
 export function Review({
@@ -18,6 +25,7 @@ export function Review({
     idle = state !== 'running' && !task.approved
   const [details, toggle] = useState(true)
   const [agent, choose] = useState<Agent>(state === 'handoff' ? nextAgent(last.agent) : last.agent)
+  const [model, chooseModel] = useState(last.model || 'auto')
   const [draft, edit] = useState(
     state === 'handoff'
       ? t('request')
@@ -132,8 +140,18 @@ export function Review({
                   title="lead"
                   options={['codex', 'claude']}
                   value={agent}
-                  change={choose}
+                  change={(value) => {
+                    choose(value)
+                    chooseModel('auto')
+                  }}
                   render={(a) => <AgentName agent={a} />}
+                />
+                <Pick
+                  title="model"
+                  options={agentModels[agent]}
+                  value={model}
+                  change={chooseModel}
+                  render={(value) => (value === 'auto' ? t('autoModel') : value)}
                 />
                 {!context && last.output && (
                   <button
@@ -150,7 +168,13 @@ export function Review({
                   className="primary"
                   disabled={busy || !(prefix + draft).trim() || (prefix + draft).length > 60000}
                   onClick={() =>
-                    act({ kind: 'continue', agent, id: task.id, input: (prefix + draft).trim() })
+                    act({
+                      kind: 'continue',
+                      agent,
+                      model,
+                      id: task.id,
+                      input: (prefix + draft).trim(),
+                    })
                   }
                 >
                   {t(state === 'handoff' ? 'return' : 'send')}

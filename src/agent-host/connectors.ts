@@ -33,7 +33,8 @@ export function detect(name: Agent): Command | undefined {
     if (entry && node) return { file: node, args: [entry] }
   }
 }
-export function flags(agent: Agent) {
+export function flags(agent: Agent, model?: string) {
+  const selected = model && model !== 'auto' ? ['--model', model] : []
   return agent === 'claude'
     ? [
         '-p',
@@ -44,8 +45,9 @@ export function flags(agent: Agent) {
         'plan',
         '--tools',
         'Read,Glob,Grep',
+        ...selected,
       ]
-    : ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--json', '-']
+    : ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--json', ...selected, '-']
 }
 export function consume(run: Run, line: string) {
   let e
@@ -81,7 +83,7 @@ export function execute(
   changed: () => void,
   finish: (error?: string) => void,
 ) {
-  const child = spawn(cmd.file, [...cmd.args, ...flags(run.agent)], {
+  const child = spawn(cmd.file, [...cmd.args, ...flags(run.agent, run.model)], {
     cwd,
     windowsHide: true,
     shell: false,

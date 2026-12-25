@@ -15,6 +15,8 @@
   "parallel": "Compare",
   "review": "Handoff",
   "lead": "Agent",
+  "model": "Model",
+  "autoModel": "Auto",
   "start": "Start task",
   "folder": "Choose project folder",
   "none": "No tasks yet",

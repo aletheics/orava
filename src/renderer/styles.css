@@ -212,8 +212,12 @@ em {
   max-height: 25%;
   overflow: auto;
 }
-.projects svg {
-  color: var(--focus);
+.projects svg,
+.projects [data-row] {
+  color: var(--muted);
+}
+.projects [data-row] {
+  font-size: 14px;
 }
 .sideScroll {
   overflow: auto;

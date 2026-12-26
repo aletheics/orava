@@ -1,4 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, session, utilityProcess } from 'electron'
+import en from '../shared/locales/en.json'
+import zh from '../shared/locales/zh-CN.json'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { writeFile } from 'node:fs/promises'
@@ -100,6 +102,29 @@ else
           (!latest || !offered(latest.catalogs[a.agent], a.model, a.effort))
         )
           return 'modelGone'
+        if (a.kind === 'start' || a.kind === 'continue') {
+          const folder =
+            a.kind === 'start' ? a.folder : latest?.tasks.find((t) => t.id === a.id)?.folder
+          if (!folder || !latest?.projects.includes(folder)) return 'invalid'
+          if (a.permission === 'edit') {
+            const copy = a.language === 'en' ? en : zh
+            const choice = await dialog.showMessageBox(win, {
+              type: 'warning',
+              title: 'Orava',
+              message: copy.confirmEdit,
+              detail: [
+                a.agent === 'codex' ? 'Codex' : 'Claude Code',
+                folder,
+                copy.editWarning,
+              ].join('\n'),
+              buttons: [copy.decline, copy.editOnce],
+              defaultId: 0,
+              cancelId: 0,
+              noLink: true,
+            })
+            if (choice.response !== 1) return 'editCancelled'
+          }
+        }
         if (a.kind === 'export') {
           const task = latest?.tasks.find((t) => t.id === a.id)
           if (!task) return 'invalid'

@@ -12,6 +12,10 @@ Orava starts `claude -p --verbose --output-format stream-json --permission-mode 
 
 Orava starts `codex exec --sandbox read-only --skip-git-repo-check --json -` and writes the prompt to standard input. The adapter consumes JSON lines and extracts message text, tools, and turn failures.
 
+## One-run edit permission
+
+Start and continue default to read-only. Selecting edit requires native confirmation for the registered project each time. Codex then uses `--sandbox workspace-write`. Claude Code uses `--permission-mode acceptEdits --tools Read,Glob,Grep,Edit,Write`. CLI settings, hooks and provider capabilities still apply. These are CLI policies, not an OS isolation guarantee. Parallel launches stay read-only. Approval archives the task and cannot revert edits.
+
 ## Local models
 
 The utility host reads Codex config.toml and visible models_cache.json entries under CODEX_HOME, and Claude settings.json and model environment overrides under CLAUDE_CONFIG_DIR. These default to ~/.codex and ~/.claude. Startup and manual refresh publish a sanitized catalog per CLI. Cache entries do not prove account access. Orava never contacts a provider for discovery.

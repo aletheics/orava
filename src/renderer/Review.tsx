@@ -7,7 +7,7 @@ import {
   type Agent,
   type Action,
 } from '../shared/contracts'
-import { RunOptions, useRunOptions } from './RunOptions'
+import { PermissionPicker, RunOptions, useRunOptions } from './RunOptions'
 import { AgentName, Icon, Tool, fileName } from './ui'
 import { t } from './i18n'
 export function Review({
@@ -139,6 +139,7 @@ export function Review({
                 }}
               />
               <div className="line">
+                <PermissionPicker options={options} />
                 <RunOptions
                   options={options}
                   agent={agent}
@@ -167,6 +168,7 @@ export function Review({
                       agent,
                       model: options.model,
                       effort: options.effort,
+                      permission: options.permission,
                       id: task.id,
                       input: (prefix + draft).trim(),
                     })
@@ -207,6 +209,7 @@ export function Review({
                 <small>
                   {t('effort')} · {t(r.effort ? 'effort_' + r.effort : 'effortAuto')}
                 </small>
+                <small>{t(r.permission || 'readonly')}</small>
                 {r.tools.length > 0 && (
                   <details open>
                     <summary>

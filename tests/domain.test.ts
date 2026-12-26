@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { nextAgent, phase, valid, type Task } from '../src/shared/contracts'
-import { detect } from '../src/agent-host/connectors'
+import { detect, flags } from '../src/agent-host/connectors'
 
 const task = (mode: Task['mode'] = 'solo'): Task => ({
   id: 'test',
@@ -30,6 +30,26 @@ test('invalid actions do not cross the IPC boundary', () => {
   )
   assert.equal(valid({ kind: 'continue', id: 'a', input: 'ok', agent: 'codex' }), true)
   assert.equal(valid({ kind: 'approve', id: 'a' }), true)
+})
+
+test('edits require an explicit valid mode and cannot be requested for a parallel launch', () => {
+  const start = {
+    kind: 'start',
+    goal: 'x',
+    folder: 'project',
+    agent: 'codex',
+    mode: 'solo',
+    permission: 'edit',
+  } as const
+  assert.equal(valid(start), true)
+  assert.equal(valid({ ...start, mode: 'parallel' }), false)
+  assert.equal(valid({ ...start, permission: 'all' as never }), false)
+  assert.ok(flags('codex').includes('read-only'))
+  assert.ok(flags('claude').includes('Read,Glob,Grep'))
+  assert.ok(flags('codex', undefined, undefined, 'edit').includes('workspace-write'))
+  const args = flags('claude', undefined, undefined, 'edit')
+  assert.ok(args.includes('acceptEdits'))
+  assert.ok(args.includes('Read,Glob,Grep,Edit,Write'))
 })
 
 test('retired connector is rejected', () => {

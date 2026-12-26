@@ -75,7 +75,7 @@
   "mode": "Run mode",
   "retry": "Retry",
   "plan": "Start with one agent, then edit the handoff and choose a reviewer.",
-  "compare": "Send the same task to Codex and Claude Code at once.",
+  "compare": "Both agents run read-only. The second uses its default model and effort.",
   "history": "Your first task will appear here.",
   "connection": "Sign in through your terminal. Executable paths can be set with environment variables.",
   "confirm": "Confirm run",
@@ -85,7 +85,7 @@
   "truncated": "Output truncated at the display limit.",
   "clear": "Clear search",
   "back": "Back",
-  "reviewHint": "Approval archives this task without changing project files.",
+  "reviewHint": "Approval archives the task. Any file changes remain in place.",
   "runningHint": "Switch tasks while this run continues.",
   "excerpt": "(Last part only)",
   "workspace": "Workspace",
@@ -129,5 +129,11 @@
   "effort_ultra": "Ultra",
   "effort_persistent": "Persistent",
   "noLevels": "No local effort levels found for this model. The CLI will choose.",
-  "cliLevels": "Claude Code accepts these levels. Provider and model support varies."
+  "cliLevels": "Claude Code accepts these levels. Provider and model support varies.",
+  "permission": "Permissions",
+  "edit": "Allow edits",
+  "editOnce": "Allow once",
+  "confirmEdit": "Allow the agent to edit project files?",
+  "editWarning": "This run can change files directly. Stopping or declining review will not undo edits.",
+  "editCancelled": "Edit permission declined. The run did not start."
 }

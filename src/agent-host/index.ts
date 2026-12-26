@@ -70,11 +70,16 @@ function stop(t: Task) {
     }
   persist(t)
 }
-function launch(t: Task, { agent, model, effort }: RunSettings, input: string) {
+function launch(
+  t: Task,
+  { agent, model, effort, permission = 'readonly' }: RunSettings,
+  input: string,
+) {
   const r: Run = {
     agent,
     model,
     effort,
+    permission,
     input,
     output: '',
     start: Date.now(),

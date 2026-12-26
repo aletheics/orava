@@ -60,6 +60,7 @@ Most agent tools make it easy to start a conversation. Complex work still needs 
 - **Approve and export**: Approve a task waiting for review and export its JSON record.
 - **Retry, stop, and continue**: Stop a running task, retry a failed one, and keep partial results from parallel runs instead of blocking the whole task.
 - **Read-only by default**: Claude Code starts in plan mode with `Read,Glob,Grep`; Codex starts with `--sandbox read-only`.
+- **Per-run controls** let you select local models and reasoning effort. Editing requires native confirmation for each run. Parallel comparison remains read-only.
 - **Trusted-projects prompt**: Orava warns that selected CLIs may send task and project data to providers and incur charges.
 - **Appearance and language**: Choose light, dark, or system appearance, and switch between English and Simplified Chinese at any time.
 

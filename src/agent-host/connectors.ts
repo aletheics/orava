@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { delimiter, join, isAbsolute, dirname } from 'node:path'
 import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
-import type { Agent, Effort, Run } from '../shared/contracts'
+import type { Agent, Effort, Permission, Run } from '../shared/contracts'
 export type Command = { file: string; args: string[] }
 const windows = process.platform === 'win32'
 export function detect(name: Agent): Command | undefined {
@@ -33,7 +33,12 @@ export function detect(name: Agent): Command | undefined {
     if (entry && node) return { file: node, args: [entry] }
   }
 }
-export function flags(agent: Agent, model?: string, effort?: Effort) {
+export function flags(
+  agent: Agent,
+  model?: string,
+  effort?: Effort,
+  permission: Permission = 'readonly',
+) {
   const selected = model && model !== 'auto' ? ['--model', model] : []
   if (effort) selected.push('--effort', effort)
   return agent === 'claude'
@@ -43,12 +48,20 @@ export function flags(agent: Agent, model?: string, effort?: Effort) {
         '--output-format',
         'stream-json',
         '--permission-mode',
-        'plan',
+        permission === 'edit' ? 'acceptEdits' : 'plan',
         '--tools',
-        'Read,Glob,Grep',
+        permission === 'edit' ? 'Read,Glob,Grep,Edit,Write' : 'Read,Glob,Grep',
         ...selected,
       ]
-    : ['exec', '--sandbox', 'read-only', '--skip-git-repo-check', '--json', ...selected, '-']
+    : [
+        'exec',
+        '--sandbox',
+        permission === 'edit' ? 'workspace-write' : 'read-only',
+        '--skip-git-repo-check',
+        '--json',
+        ...selected,
+        '-',
+      ]
 }
 export function consume(run: Run, line: string) {
   let e
@@ -84,13 +97,21 @@ export function execute(
   changed: () => void,
   finish: (error?: string) => void,
 ) {
-  const child = spawn(cmd.file, [...cmd.args, ...flags(run.agent, run.model, run.effort)], {
-    cwd,
-    windowsHide: true,
-    shell: false,
-    detached: !windows,
-    env: { ...process.env, NO_COLOR: '1', PATH: dirname(cmd.file) + delimiter + process.env.PATH },
-  })
+  const child = spawn(
+    cmd.file,
+    [...cmd.args, ...flags(run.agent, run.model, run.effort, run.permission)],
+    {
+      cwd,
+      windowsHide: true,
+      shell: false,
+      detached: !windows,
+      env: {
+        ...process.env,
+        NO_COLOR: '1',
+        PATH: dirname(cmd.file) + delimiter + process.env.PATH,
+      },
+    },
+  )
   let stderr = '',
     stopping = false
   const cancel = () => {

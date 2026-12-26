@@ -45,7 +45,10 @@ export function offered(catalog: Catalog, model?: string, effort?: Effort) {
 }
 export type Mode = 'solo' | 'parallel' | 'review'
 export type State = 'running' | 'failed' | 'stopped' | 'done'
+export const permissions = ['readonly', 'edit'] as const
+export type Permission = (typeof permissions)[number]
 export interface RunSettings {
+  permission?: Permission
   agent: Agent
   model?: string
   effort?: Effort
@@ -74,9 +77,10 @@ export interface Snapshot {
   tasks: Task[]
   available: Record<Agent, boolean>
 }
+type RequestSettings = RunSettings & { language?: 'zh-CN' | 'en' }
 export type Action =
-  | ({ kind: 'start'; goal: string; folder: string; mode: Mode } & RunSettings)
-  | ({ kind: 'continue'; id: string; input: string } & RunSettings)
+  | ({ kind: 'start'; goal: string; folder: string; mode: Mode } & RequestSettings)
+  | ({ kind: 'continue'; id: string; input: string } & RequestSettings)
   | { kind: 'approve' | 'stop' | 'export'; id: string }
   | { kind: 'sync' | 'folder' }
 export interface OravaApi {
@@ -100,12 +104,12 @@ export function valid(a: Action): boolean {
   const string = (v: unknown, n: number) =>
     typeof v === 'string' && !!v.trim() && v.length <= n && !v.includes('\0')
   if (a.kind === 'sync' || a.kind === 'folder') return true
-  if (
-    (a.kind === 'start' || a.kind === 'continue') &&
-    a.effort !== undefined &&
-    !isEffort(a.effort)
-  )
-    return false
+  if (a.kind === 'start' || a.kind === 'continue') {
+    if (a.permission !== undefined && !permissions.includes(a.permission)) return false
+    if (a.language !== undefined && a.language !== 'en' && a.language !== 'zh-CN') return false
+    if (a.kind === 'start' && a.mode === 'parallel' && a.permission === 'edit') return false
+    if (a.effort !== undefined && !isEffort(a.effort)) return false
+  }
   if (a.kind === 'start')
     return (
       string(a.goal, 6000) &&

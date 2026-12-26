@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Menu } from '@base-ui/react/menu'
 import {
   agents,
+  permissions,
+  type Permission,
   offered,
   selectedModel,
   type Effort,
@@ -38,7 +40,38 @@ export function useRunOptions(agent: Agent, catalogs?: Catalogs, runs: Run[] = [
   const effort = chosen && current?.efforts.includes(chosen) ? chosen : undefined
   const setEffort = (level: Effort | 'auto') =>
     setLevels((prev) => ({ ...prev, [key]: level === 'auto' ? undefined : level }))
-  return { model, select, current, effort, setEffort }
+  const [permission, setPermission] = useState<Permission>('readonly')
+  return { model, select, current, effort, setEffort, permission, setPermission }
+}
+
+export function PermissionPicker({
+  options,
+  locked = false,
+}: {
+  options: ReturnType<typeof useRunOptions>
+  locked?: boolean
+}) {
+  if (locked)
+    return (
+      <small title={t('compare')}>
+        <Icon name="readonly" />
+        {t('readonly')}
+      </small>
+    )
+  return (
+    <Pick
+      title="permission"
+      value={options.permission}
+      options={permissions}
+      change={options.setPermission}
+      render={(p) => (
+        <>
+          <Icon name={p === 'edit' ? 'new' : 'readonly'} size={15} />
+          {t(p)}
+        </>
+      )}
+    />
+  )
 }
 
 export function modelName(catalog: Catalog, id = 'auto') {

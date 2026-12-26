@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, type PointerEvent as ReactPointerEvent } f
 import { MotionConfig } from 'motion/react'
 import {
   agents,
+  nextAgent,
   phase,
   type Agent,
   type Action,
@@ -11,7 +12,7 @@ import {
 } from '../shared/contracts'
 import { Icon, Glide, Pick, Modal, Tool, AgentName, label, fileName } from './ui'
 import { initial, setLang, t } from './i18n'
-import { RunOptions, useRunOptions, modelName } from './RunOptions'
+import { PermissionPicker, RunOptions, useRunOptions, modelName } from './RunOptions'
 import { Review } from './Review'
 import { Settings } from './Settings'
 type Page = 'new' | 'all' | 'waiting' | 'complete'
@@ -141,7 +142,10 @@ export default function App() {
       starting.current = true
     }
     try {
-      const message = await window.orava.send(a)
+      const message = await window.orava.send(
+        'agent' in a ? { ...a, language: lang === 'en' ? 'en' : 'zh-CN' } : a,
+      )
+      if (!message && a.kind === 'start') options.setPermission('readonly')
       if (message) flash(message)
     } catch {
       flash('hostError')
@@ -158,6 +162,7 @@ export default function App() {
         agent,
         model: options.model,
         effort: options.effort,
+        permission: mode === 'parallel' ? 'readonly' : options.permission,
         mode,
         folder: active,
       })
@@ -335,10 +340,7 @@ export default function App() {
                       />
                       <div className="line">
                         <Tool name="folder" title="add" onClick={openFolder} />
-                        <small>
-                          <Icon name="readonly" />
-                          {t('readonly')}
-                        </small>
+                        <PermissionPicker options={options} locked={mode === 'parallel'} />
                         <div className="spacer" />
                         <RunOptions
                           options={options}
@@ -384,7 +386,14 @@ export default function App() {
                       )}
                       <div className="segments">
                         {modes.map((m) => (
-                          <button key={m} aria-pressed={mode === m} onClick={() => select(m)}>
+                          <button
+                            key={m}
+                            aria-pressed={mode === m}
+                            onClick={() => {
+                              select(m)
+                              if (m === 'parallel') options.setPermission('readonly')
+                            }}
+                          >
                             <Icon name={m} size={14} />
                             {t(m)}
                           </button>
@@ -429,6 +438,7 @@ export default function App() {
                         onClick={() => {
                           edit(t(item))
                           select(modes[i])
+                          options.setPermission('readonly')
                           entry.current?.focus()
                         }}
                       >
@@ -513,14 +523,19 @@ export default function App() {
           <Modal title="confirm" close={() => ask(undefined)}>
             <p>{t('trust')}</p>
             <strong>
-              {confirm.kind === 'start' && confirm.mode === 'parallel'
-                ? 'Codex + Claude Code'
-                : label(confirm.agent)}
+              <AgentName agent={confirm.agent} /> · {t(confirm.permission || 'readonly')}
             </strong>
             <small>
               {modelName(data.catalogs[confirm.agent], confirm.model)} · {t('effort')} ·{' '}
               {t(confirm.effort ? 'effort_' + confirm.effort : 'effortAuto')}
             </small>
+            {confirm.kind === 'start' && confirm.mode === 'parallel' && (
+              <small>
+                {label(nextAgent(confirm.agent))} · {t('autoModel')} · {t('effortAuto')} ·{' '}
+                {t('readonly')}
+              </small>
+            )}
+            {confirm.permission === 'edit' && <p>{t('editWarning')}</p>}
             <code>{confirm.kind === 'start' ? confirm.folder : task?.folder}</code>
             <div className="actions">
               <button onClick={() => ask(undefined)}>{t('decline')}</button>

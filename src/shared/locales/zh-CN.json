@@ -75,7 +75,7 @@
   "mode": "协作方式",
   "retry": "重试",
   "plan": "先由所选 Agent 分析，再编辑交接内容并指定复核者。",
-  "compare": "将相同任务同时发给 Codex 和 Claude Code。",
+  "compare": "两个 Agent 同时只读分析，第二位使用自己的默认模型和强度。",
   "history": "完成首个任务后，可在这里继续。",
   "connection": "请在终端完成 CLI 登录。可通过环境变量指定可执行文件。",
   "confirm": "确认运行",
@@ -85,7 +85,7 @@
   "truncated": "输出超过显示上限，已截断。",
   "clear": "清空搜索",
   "back": "返回",
-  "reviewHint": "通过后任务将归档，不会改动项目文件。",
+  "reviewHint": "通过后归档任务，已发生的文件修改会保留。",
   "runningHint": "可切换到其他任务，进程会继续运行。",
   "excerpt": "（仅保留最后一段）",
   "workspace": "工作区",
@@ -129,5 +129,11 @@
   "effort_ultra": "极致",
   "effort_persistent": "持续",
   "noLevels": "本机没有此模型的强度信息，沿用 CLI 默认值。",
-  "cliLevels": "这些档位来自 Claude Code，实际支持取决于模型和服务商。"
+  "cliLevels": "这些档位来自 Claude Code，实际支持取决于模型和服务商。",
+  "permission": "权限",
+  "edit": "允许编辑",
+  "editOnce": "仅本轮允许",
+  "confirmEdit": "允许 Agent 修改项目文件？",
+  "editWarning": "本轮可能直接改动文件。停止任务或取消审阅不会撤销修改。",
+  "editCancelled": "已取消编辑授权，未启动任务。"
 }

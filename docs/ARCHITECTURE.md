@@ -47,7 +47,7 @@ The host writes every task change to `workspace.sqlite`. On restart, runs that w
 2. Preload uses `contextBridge` and does not expose `ipcRenderer`.
 3. IPC checks the sender frame and validates every action against shared contracts.
 4. The host runs as an Electron utility process. Agent child processes run in the host, never in the renderer.
-5. Claude Code starts in plan mode with read-only tools. Codex starts with `--sandbox read-only`.
+5. By default Claude Code starts in plan mode with read-only tools. Codex starts with `--sandbox read-only`. Editing requires native confirmation per run against a registered project. The host records permission, model and effort on the run. Parallel comparisons reject edits.
 6. Child processes use `shell: false`, inherit a controlled `PATH`, and have timeouts and termination handling.
 7. External navigation, new windows, permission requests, and arbitrary web frames are blocked.
 

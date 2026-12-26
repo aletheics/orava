@@ -1,3 +1,4 @@
+import { conversation } from './conversation'
 import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -90,6 +91,7 @@ function launch(
     state: 'running',
     tools: [],
   }
+  const prompt = t.mode === 'parallel' && t.runs.length < 2 ? input : conversation(t, agent, input)
   t.runs.push(r)
   persist(t)
   function finish(error?: string) {
@@ -104,7 +106,7 @@ function launch(
   const cmd = commands[agent]
   if (!cmd) return finish('CLI unavailable')
   try {
-    live.set(r, execute(r, t.folder, cmd, schedule, finish, attachments))
+    live.set(r, execute(r, t.folder, cmd, schedule, finish, attachments, prompt))
   } catch (e) {
     finish(String(e))
   }

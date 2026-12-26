@@ -36,3 +36,7 @@ Set `ORAVA_CLAUDE_PATH` or `ORAVA_CODEX_PATH` when the executable is outside `PA
 4. Keep destructive tools disabled by default.
 5. Add a deterministic mock or fixture test.
 6. Document authentication, sandbox mode, network behavior, and cost expectations here.
+
+## Follow-ups
+
+The utility host prepends up to ten consecutive turns with the same agent, limited to 32,000 characters of prior text. Failed attempts and attachment bodies are omitted. Switching agents starts fresh unless the user explicitly supplies a result. The first review handoff uses its editable packet. Only the new message is stored on the new run.

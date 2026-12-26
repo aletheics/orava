@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useLayoutEffect, useRef } from 'react'
 import {
   type Catalogs,
   phase,
@@ -59,6 +59,12 @@ export function Review({
       .join('\n\n') +
     '\n\n'
   const [prefix, setPrefix] = useState(context ? packet() : '')
+  const viewport = useRef<HTMLDivElement>(null)
+  const pinned = useRef(true)
+  useLayoutEffect(() => {
+    const pane = viewport.current
+    if (pane && pinned.current) pane.scrollTop = pane.scrollHeight
+  }, [last.output, last.state, task.runs.length])
   const running = state === 'running'
   return (
     <div className="reviewPage">
@@ -72,7 +78,15 @@ export function Review({
       </header>
       <div className="split">
         <div className="work">
-          <div className="scroll" key={task.runs.length}>
+          <div
+            className="scroll"
+            ref={viewport}
+            onScroll={(e) => {
+              const pane = e.currentTarget
+              pinned.current = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 48
+            }}
+            key={task.runs.length}
+          >
             <div className="thread">
               <p className="question" dir="auto">
                 {task.goal}

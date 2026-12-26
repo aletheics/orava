@@ -126,6 +126,7 @@ export function execute(
   changed: () => void,
   finish: (error?: string) => void,
   attachments: Attachment[] = [],
+  prompt = run.input,
 ) {
   const child = spawn(
     cmd.file,
@@ -176,7 +177,7 @@ export function execute(
     changed()
   })
   child.stdin.on('error', () => {})
-  child.stdin.end(promptWithFiles(run.input, attachments))
+  child.stdin.end(promptWithFiles(prompt, attachments))
   child.on('error', (e) => {
     run.error = e.message
   })

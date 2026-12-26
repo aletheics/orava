@@ -113,3 +113,15 @@ test('installed Windows Claude Code uses its native executable', () => {
     else process.env.ORAVA_CLAUDE_PATH = previous
   }
 })
+
+import { conversation } from '../src/agent-host/conversation'
+test('same-agent follow-ups carry conversation text without crossing provider boundaries', () => {
+  const t = task()
+  t.runs[0].output = 'earlier reply'
+  assert.match(conversation(t, 'codex', 'next'), /earlier reply/)
+  assert.equal(conversation(t, 'claude', 'next'), 'next')
+  assert.equal(conversation(task('review'), 'codex', 'follow'), 'follow')
+  t.runs.push({ ...t.runs[0], agent: 'claude' })
+  assert.equal(conversation(t, 'codex', 'after switch'), 'after switch')
+  assert.equal(t.runs[0].input, 'codex')
+})

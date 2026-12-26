@@ -84,7 +84,9 @@ export default function App() {
       }
       if (starting.current && s.tasks[0] && s.tasks[0].id !== previous.current) {
         starting.current = false
+        fold((old) => old.filter((f) => f !== s.tasks[0].folder))
         open(s.tasks[0].id)
+        select('solo')
         edit('')
       }
     })
@@ -502,18 +504,18 @@ export default function App() {
                 <section className="examples">
                   <h4>{t('tips')}</h4>
                   <Glide>
-                    {['one', 'two', 'three'].map((item, i) => (
+                    {['one', 'two', 'three'].map((item) => (
                       <button
                         key={item}
                         data-row
                         onClick={() => {
                           edit(t(item))
-                          select(modes[i])
+                          select('solo')
                           options.setPermission('ask')
                           entry.current?.focus()
                         }}
                       >
-                        <Icon name={modes[i]} />
+                        <Icon name="new" />
                         {t(item)}
                         <Icon name="right" size={14} />
                       </button>

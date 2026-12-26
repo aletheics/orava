@@ -1,3 +1,7 @@
+import { desktopCapturer } from 'electron'
+import { isAbsolute, relative } from 'node:path'
+import { realpath, readdir } from 'node:fs/promises'
+import { validPick, type ContextPick, type ContextResult } from '../shared/contracts'
 import { app, BrowserWindow, dialog, ipcMain, session, utilityProcess } from 'electron'
 import en from '../shared/locales/en.json'
 import zh from '../shared/locales/zh-CN.json'
@@ -84,6 +88,94 @@ else
       setTimeout(() => {
         if (!dead) host.kill()
       }, 3500).unref()
+    })
+    ipcMain.handle('orava:pick', async (e, p: ContextPick): Promise<ContextResult> => {
+      if (
+        dead ||
+        quitting ||
+        e.sender !== win.webContents ||
+        !e.senderFrame ||
+        e.senderFrame !== win.webContents.mainFrame ||
+        new URL(e.senderFrame.url).href !== new URL(page).href ||
+        !validPick(p)
+      )
+        return { error: 'invalid' }
+      const copy = p.language === 'en' ? en : zh
+      try {
+        if (p.kind === 'screenshot') {
+          const approved = await dialog.showMessageBox(win, {
+            type: 'question',
+            message: copy.captureConfirm,
+            buttons: [copy.decline, copy.chooseWindow],
+            cancelId: 0,
+            defaultId: 0,
+          })
+          if (approved.response !== 1) return {}
+          const windows = (
+            await desktopCapturer.getSources({
+              types: ['window'],
+              thumbnailSize: { width: 1600, height: 1000 },
+            })
+          ).filter((w) => w.id !== win.getMediaSourceId() && !w.thumbnail.isEmpty())
+          if (!windows.length) return { error: 'noWindow' }
+          for (const source of windows) {
+            const choice = await dialog.showMessageBox(win, {
+              message: copy.captureConfirm,
+              detail: source.name.slice(0, 180),
+              icon: source.thumbnail.resize({ width: 150 }),
+              buttons: [copy.decline, copy.capture, copy.nextWindow],
+              defaultId: 0,
+              cancelId: 0,
+              noLink: true,
+            })
+            if (choice.response === 0) return {}
+            if (choice.response === 1) return { value: source.thumbnail.toPNG().toString('base64') }
+          }
+          return {}
+        }
+        if (p.kind === 'mention' && !latest?.projects.includes(p.folder)) return { error: 'choose' }
+        const picked = await dialog.showOpenDialog(win, {
+          defaultPath: latest?.projects.includes(p.folder) ? p.folder : undefined,
+          properties: [p.kind === 'mention' ? 'openFile' : 'openDirectory'],
+        })
+        if (picked.canceled || !picked.filePaths.length) return {}
+        const target = await realpath(picked.filePaths[0])
+        if (p.kind === 'mention') {
+          const rel = relative(await realpath(p.folder), target)
+          if (!rel || isAbsolute(rel) || /^\.\.(?:[\\/]|$)/.test(rel) || /[\r\n]/.test(rel))
+            return { error: 'outside' }
+          return { value: rel.replaceAll('\\', '/') }
+        }
+        const names: string[] = []
+        const queue = ['']
+        let seen = 0
+        while (queue.length && names.length < 500 && seen++ < 80) {
+          const dir = queue.shift()!
+          const entries = await readdir(join(target, dir), { withFileTypes: true })
+          for (const entry of entries) {
+            if (names.length >= 500) break
+            if (
+              entry.name.startsWith('.') ||
+              entry.name === 'node_modules' ||
+              entry.isSymbolicLink()
+            )
+              continue
+            const name = dir + entry.name
+            if (entry.isDirectory()) queue.push(name + '/')
+            if (entry.isFile() || entry.isDirectory())
+              names.push(name + (entry.isDirectory() ? '/' : ''))
+          }
+        }
+        return {
+          value: JSON.stringify({
+            name: target.split(/[\\/]/).pop() || 'folder',
+            items: names,
+            limited: !!queue.length || names.length >= 500,
+          }),
+        }
+      } catch {
+        return { error: 'pickFailed' }
+      }
     })
     ipcMain.handle('orava:action', async (e, a: Action) => {
       if (

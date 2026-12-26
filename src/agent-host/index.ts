@@ -36,6 +36,7 @@ const projects = db
   .all()
   .map((r) => String(r.path))
 const live = new Map<Run, () => void>()
+let shuttingDown = false
 let commands = { codex: detect('codex'), claude: detect('claude') }
 const persist = (t: Task) => save.run(t.id, JSON.stringify(t))
 for (const t of tasks)
@@ -69,7 +70,6 @@ function stop(t: Task) {
       run.state = 'stopped'
       run.end = Date.now()
       live.get(run)?.()
-      live.delete(run)
     }
   persist(t)
 }
@@ -95,11 +95,12 @@ function launch(
   t.runs.push(r)
   persist(t)
   function finish(error?: string) {
+    live.delete(r)
+    if (shuttingDown && !live.size) process.exit(0)
     if (r.state !== 'running') return
     r.error = error
     r.state = error ? 'failed' : 'done'
     r.end = Date.now()
-    live.delete(r)
     persist(t)
     publish()
   }
@@ -169,10 +170,15 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
   return 'invalid'
 }
 port.on('message', ({ data }) => {
+  if (shuttingDown) return
   if (data.kind === 'shutdown') {
+    shuttingDown = true
+    clearTimeout(timer)
     for (const t of tasks) if (phase(t) === 'running') stop(t)
     db.close()
-    process.exit(0)
+    // Let child close handlers clean up image files and finish tree termination.
+    if (!live.size) process.exit(0)
+    return
   }
   try {
     const error = dispatch(data.action)

@@ -985,3 +985,46 @@ summary {
     background: var(--desk);
   }
 }
+
+.contextMenu {
+  min-width: 205px;
+}
+.photoTray {
+  display: flex;
+  gap: var(--step);
+  overflow: auto;
+}
+.photoTray img {
+  width: 62px;
+  height: 50px;
+  object-fit: contain;
+  border-radius: var(--sm);
+  background: var(--track);
+}
+.assetChoice {
+  width: 100%;
+  justify-content: space-between;
+  gap: var(--step);
+}
+.assetChoice kbd {
+  margin: 0;
+}
+.assetChoice small {
+  flex: none;
+}
+.composer.follow {
+  max-height: 62vh;
+  overflow: auto;
+}
+.composer.follow > small:last-child {
+  margin-top: var(--step);
+}
+.projectHead .tool {
+  padding: 0;
+}
+.side {
+  min-height: 0;
+}
+.hint {
+  margin-bottom: var(--step);
+}

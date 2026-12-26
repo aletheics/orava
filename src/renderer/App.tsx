@@ -4,6 +4,7 @@ import {
   agents,
   nextAgent,
   fileInfo,
+  goalLimit,
   phase,
   recentFirst,
   type Agent,
@@ -15,7 +16,7 @@ import {
 import { Icon, Glide, Pick, Modal, Tool, AgentName, label, fileName } from './ui'
 import { initial, setLang, t } from './i18n'
 import { PermissionPicker, RunOptions, useRunOptions, modelName } from './RunOptions'
-import { AddMenu, DraftFiles, FileList, useAttachments } from './Attachments'
+import { attachmentEvents, AddMenu, DraftFiles, FileList, useAttachments } from './Attachments'
 import { Review } from './Review'
 import { Settings } from './Settings'
 type Page = 'new' | 'all' | 'waiting' | 'complete'
@@ -46,7 +47,7 @@ export default function App() {
   const entry = useRef<HTMLTextAreaElement>(null),
     filter = useRef<HTMLInputElement>(null)
   const first = useRef(true),
-    starting = useRef(false)
+    starting = useRef<'home' | 'side' | null>(null)
   const folder = data?.projects[0] || ''
   const task = data?.tasks.find((r) => r.id === id)
   const folderRef = useRef('')
@@ -83,11 +84,14 @@ export default function App() {
         setProject(s.projects[0] || '')
       }
       if (starting.current && s.tasks[0] && s.tasks[0].id !== previous.current) {
-        starting.current = false
+        const fromHome = starting.current === 'home'
+        starting.current = null
         fold((old) => old.filter((f) => f !== s.tasks[0].folder))
         open(s.tasks[0].id)
-        select('solo')
-        edit('')
+        if (fromHome) {
+          select('solo')
+          edit('')
+        }
       }
     })
     void window.orava.send({ kind: 'sync' }).then(flash)
@@ -147,21 +151,21 @@ export default function App() {
     lock(true)
     if (a.kind === 'start') {
       previous.current = data?.tasks[0]?.id || ''
-      starting.current = true
+      starting.current = task ? 'side' : 'home'
     }
     try {
       const message = await window.orava.send(
         'agent' in a ? { ...a, language: lang === 'en' ? 'en' : 'zh-CN' } : a,
       )
-      if (!message && a.kind === 'start') {
+      if (!message && (a.kind === 'start' || a.kind === 'continue')) {
         options.setPermission('ask')
-        attachments.remove()
+        if (a.kind === 'start' && !task) attachments.remove()
       }
       if (message) flash(message)
     } catch {
       flash('hostError')
     } finally {
-      starting.current = false
+      starting.current = null
       lock(false)
     }
   }
@@ -381,6 +385,7 @@ export default function App() {
               key={task.id + '-' + task.runs.length + '-' + phase(task)}
               catalogs={data.catalogs}
               task={task}
+              artifacts={groups.get(task.folder) ?? []}
               act={act}
               busy={busy}
               flash={flash}
@@ -391,13 +396,13 @@ export default function App() {
                 <>
                   <h1>{t('hello')}</h1>
                   <div className="box">
-                    <div className="composer">
+                    <div className="composer" {...attachmentEvents(attachments)}>
                       <DraftFiles draft={attachments} />
                       <textarea
                         ref={entry}
                         value={draft}
                         aria-label={t('goal')}
-                        maxLength={6000}
+                        maxLength={goalLimit}
                         placeholder={t('prompt')}
                         onChange={(e) => edit(e.target.value)}
                         onKeyDown={(e) => {
@@ -413,7 +418,30 @@ export default function App() {
                         }}
                       />
                       <div className="composerTools">
-                        <AddMenu draft={attachments} busy={busy} folder={openFolder} />
+                        <AddMenu
+                          project={active}
+                          artifacts={groups.get(active) ?? []}
+                          agent={agent}
+                          delegate={(a) => {
+                            choose(a)
+                            options.setPermission('ask')
+                          }}
+                          insert={(s) => {
+                            const box = entry.current
+                            const start = box?.selectionStart ?? draft.length
+                            const next =
+                              draft.slice(0, start) + s + draft.slice(box?.selectionEnd ?? start)
+                            if (next.length > goalLimit) return flash('tooLong')
+                            edit(next)
+                            requestAnimationFrame(() => {
+                              box?.focus()
+                              box?.setSelectionRange(start + s.length, start + s.length)
+                            })
+                          }}
+                          draft={attachments}
+                          busy={busy}
+                          folder={openFolder}
+                        />
                         <PermissionPicker options={options} locked={mode === 'parallel'} />
                         <RunOptions
                           options={options}

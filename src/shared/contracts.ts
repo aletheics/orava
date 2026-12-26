@@ -53,7 +53,9 @@ export interface RunSettings {
   model?: string
   effort?: Effort
 }
+export type PhotoType = 'image/png' | 'image/jpeg' | 'image/webp'
 export interface Attachment {
+  image?: PhotoType
   name: string
   text: string
 }
@@ -61,15 +63,24 @@ export interface FileInfo {
   name: string
   bytes: number
 }
+export const goalLimit = 6000
+export const followUpLimit = 60000
 export const fileLimit = 6,
   byteLimit = 128 * 1024
-export function fileInfo({ name, text }: Attachment): FileInfo {
+export const photoLimit = 12 * 1024 * 1024
+export function fileInfo({ name, text, image }: Attachment): FileInfo {
+  if (image)
+    return {
+      name,
+      bytes: (text.length / 4) * 3 - (text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0),
+    }
   return { name, bytes: new TextEncoder().encode(text).byteLength }
 }
 export function attachmentError(files: Attachment[]) {
   if (!Array.isArray(files) || files.length > fileLimit) return 'fileCount'
   const names = new Set<string>()
-  let bytes = 0
+  let bytes = 0,
+    photos = 0
   for (const file of files) {
     if (
       !file ||
@@ -84,6 +95,27 @@ export function attachmentError(files: Attachment[]) {
       return 'fileFormat'
     if (names.has(file.name)) return 'fileDuplicate'
     names.add(file.name)
+    if (file.image !== undefined) {
+      const signature =
+        file.image === 'image/png'
+          ? 'iVBORw0KGgo'
+          : file.image === 'image/jpeg'
+            ? '/9j/'
+            : file.image === 'image/webp'
+              ? 'UklGR'
+              : null
+      if (
+        !signature ||
+        !file.text.startsWith(signature) ||
+        file.text.length % 4 !== 0 ||
+        file.text.length > photoLimit * 2 ||
+        !/^[a-zA-Z0-9+/]+={0,2}$/.test(file.text)
+      )
+        return 'fileFormat'
+      photos += fileInfo(file).bytes
+      if (photos > photoLimit) return 'photoSize'
+      continue
+    }
     if (file.text.length > byteLimit || (bytes += fileInfo(file).bytes) > byteLimit)
       return 'fileSize'
   }
@@ -124,7 +156,25 @@ export type Action =
   | ({ kind: 'continue'; id: string; input: string } & RequestSettings)
   | { kind: 'approve' | 'stop' | 'export'; id: string }
   | { kind: 'sync' | 'folder' }
+export const contextKinds = ['mention', 'screenshot', 'directory'] as const
+export type ContextPick = {
+  kind: (typeof contextKinds)[number]
+  folder: string
+  language: 'en' | 'zh-CN'
+}
+export type ContextResult = { value?: string; error?: string }
+export function validPick(p: ContextPick) {
+  return (
+    !!p &&
+    contextKinds.includes(p.kind) &&
+    typeof p.folder === 'string' &&
+    p.folder.length <= 4096 &&
+    !p.folder.includes('\0') &&
+    (p.language === 'zh-CN' || p.language === 'en')
+  )
+}
 export interface OravaApi {
+  pick: (p: ContextPick) => Promise<ContextResult>
   send: (action: Action) => Promise<string>
   subscribe: (cb: (s: Snapshot) => void) => () => void
 }
@@ -172,7 +222,7 @@ export function valid(a: Action): boolean {
   }
   if (a.kind === 'start')
     return (
-      string(a.goal, 6000) &&
+      string(a.goal, goalLimit) &&
       string(a.folder, 4096) &&
       agents.includes(a.agent) &&
       ['solo', 'review', 'parallel'].includes(a.mode) &&
@@ -180,7 +230,7 @@ export function valid(a: Action): boolean {
     )
   if (!('id' in a) || !string(a.id, 64)) return false
   return a.kind === 'continue'
-    ? string(a.input, 60000) &&
+    ? string(a.input, followUpLimit) &&
         agents.includes(a.agent) &&
         (a.model === undefined || modelId(a.model))
     : ['approve', 'stop', 'export'].includes(a.kind)

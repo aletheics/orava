@@ -19,7 +19,9 @@ Agent host
   └─ Codex adapter
 ```
 
-The renderer never starts a process or opens filesystem paths. The browser file picker provides only files selected by the user. Start and continue may carry up to six UTF-8 attachments (128 KiB total). Main and host validate file names, text and limits. The host writes the bodies to CLI stdin as a separate JSON block. Only names and byte counts enter Run.files. Output and tool logs may still quote attached material. Follow-ups never automatically reattach files. The preload exposes two methods only, `send` and `subscribe`. Electron main validates the sender, action shape, task identifier, prompt length, and project path before forwarding a command to the host.
+The preload exposes send, subscribe and pick. Main validates the sender frame and request before dispatch. The renderer can read files chosen in the browser, dropped or pasted by the user. Start and continue accept up to six attachments per turn. Main and host validate names, formats and separate totals for UTF-8 text (128 KiB) and images (12 MiB). The host appends text attachments as JSON to the prompt. Claude receives images in a structured message. Codex receives temporary image paths which the host cleans up on process close. Run.files stores only names and byte counts. Responses and logs may quote content. Follow-ups never automatically reattach files.
+
+The narrow pick bridge accepts a validated kind, language and project. Main checks the frame and project membership before resolving a mention. Folder and window data come from native choices only. Images are bounded separately from text. Captures require explicit consent before enumerating window thumbnails and a second selection before attaching.
 
 ## Domain objects
 
@@ -27,7 +29,7 @@ The renderer never starts a process or opens filesystem paths. The browser file 
 - `Run` is one attempt by one agent. It owns the input, streamed output, tools, state, and timings.
 - `Agent` is a connector identity. The current release supports `codex` and `claude`.
 - `phase(task)` derives the user-facing state. The renderer does not invent state transitions.
-- `Action` is the only renderer command. Unknown or malformed actions are rejected.
+- `Action` describes workspace commands. ContextPick requests a native selection. Unknown or malformed actions are rejected.
 
 ## State flow
 

@@ -76,8 +76,8 @@ Orava is a GUI and orchestration layer. It does not implement a model; it launch
 
 | Agent           | How Orava runs it                                                                               | Default safety       |
 | --------------- | ----------------------------------------------------------------------------------------------- | -------------------- |
-| **Claude Code** | `claude -p --verbose --output-format stream-json --permission-mode plan --tools Read,Glob,Grep` | Read-only plan mode. |
-| **Codex**       | `codex exec --sandbox read-only --skip-git-repo-check --json -`, prompt written to stdin.       | Read-only sandbox.   |
+| **Claude Code** | `claude -p --verbose --output-format stream-json --include-partial-messages --no-session-persistence --permission-mode plan --tools Read,Glob,Grep` | Read-only plan mode. |
+| **Codex**       | `codex exec --sandbox read-only --skip-git-repo-check --ephemeral --json -`, prompt written to stdin.       | Read-only sandbox.   |
 
 Orava searches `PATH` and common local bin folders for `claude` and `codex`. Set an override when needed:
 
@@ -126,8 +126,16 @@ npm run build
 | `npm run dev`     | Start the Electron app with hot reload.                           |
 | `npm run preview` | Preview the production build.                                     |
 | `npm run lint`    | Run the architecture check and TypeScript typecheck.              |
-| `npm run smoke`   | Launch the built app in a temporary profile and verify it starts. |
+| `npm run smoke`   | Verify interrupted tasks, approval, restart and JSON export offline in a temporary Electron profile. |
 | `npm test`        | Run domain tests with `tsx --test`.                               |
+
+### Check your local agents
+
+On Windows, `npm run dist:win` reuses the installed Windows Electron runtime and builds `dist/win-unpacked/Orava.exe`. Keep the whole directory together. Use `npm run test:packaged` to check startup and CLI detection in that copy. Add `-- --live` to verify a read-only comparison through the attachment confirmation dialog. This sends synthetic files to both providers and may incur charges.
+
+After building, run `npm run test:ui` to check the composer using a temporary workspace. Run `npm run test:live` to check CLI discovery locally. Detection alone does not verify your account or model access.
+
+To verify a response, sign in through the CLI and run `npm run test:live -- --live`. This starts Electron in an isolated workspace and sends a generated text file and image to both configured providers in read-only mode. Provider charges may apply. Append `codex` or `claude` to test just one agent.
 
 ## Architecture
 
@@ -146,9 +154,9 @@ Agent host
   └─ Codex connector
 ```
 
-Use **+** to choose up to six UTF-8 text or source files (128 KiB combined). Confirming sends their contents to the selected CLI, or both in a comparison. Only file names and sizes are recorded as attachments. Responses may quote file contents.
+Use **+** to attach text, images, folder listings, project outputs or window snapshots. Choose project mentions, prompt shortcuts and delegation in the same menu. Follow-ups can also open a separate chat. Each turn accepts up to six attachments. UTF-8 text, directory listings and project outputs share a 128 KiB limit. PNG, JPEG and WebP images share a 12 MiB limit. Pasted images with matching names receive numbered suffixes. A mention inserts the relative path into the message. Confirming sends the attachments to the selected CLI and its provider, or to both in a comparison. Run history stores attachment names and sizes. Agent replies may quote the contents.
 
-The renderer never starts a process or opens arbitrary filesystem paths. IPC actions are validated in shared contracts and again in the main process. The preload exposes only `send` and `subscribe`. Agent processes run in the utility host with `shell: false`, timeouts, and termination handling. The renderer uses `sandbox: true`, `contextIsolation: true`, and `nodeIntegration: false`. External navigation, new windows, and permission requests are blocked.
+The renderer never starts a process or opens arbitrary filesystem paths. IPC actions are validated in shared contracts and again in the main process. The preload exposes `send`, `subscribe` and `pick`. Agent processes run in the utility host with `shell: false`, timeouts, and termination handling. The renderer uses `sandbox: true`, `contextIsolation: true`, and `nodeIntegration: false`. External navigation, new windows, and permission requests are blocked.
 
 Read the detailed documents:
 

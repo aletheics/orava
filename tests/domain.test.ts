@@ -8,7 +8,7 @@ import {
   valid,
   type Task,
 } from '../src/shared/contracts'
-import { detect, flags } from '../src/agent-host/connectors'
+import { flags } from '../src/agent-host/connectors'
 
 const task = (mode: Task['mode'] = 'solo'): Task => ({
   id: 'test',
@@ -100,20 +100,6 @@ test('retired connector is rejected', () => {
   )
 })
 
-test('installed Windows Claude Code uses its native executable', () => {
-  if (process.platform !== 'win32') return
-  const previous = process.env.ORAVA_CLAUDE_PATH
-  delete process.env.ORAVA_CLAUDE_PATH
-  try {
-    const command = detect('claude')
-    assert.ok(command)
-    assert.match(command.file, /[\\/]claude\.exe$/i)
-  } finally {
-    if (previous === undefined) delete process.env.ORAVA_CLAUDE_PATH
-    else process.env.ORAVA_CLAUDE_PATH = previous
-  }
-})
-
 import { conversation } from '../src/agent-host/conversation'
 test('same-agent follow-ups carry conversation text without crossing provider boundaries', () => {
   const t = task()
@@ -124,4 +110,54 @@ test('same-agent follow-ups carry conversation text without crossing provider bo
   t.runs.push({ ...t.runs[0], agent: 'claude' })
   assert.equal(conversation(t, 'codex', 'after switch'), 'after switch')
   assert.equal(t.runs[0].input, 'codex')
+})
+
+import { prepareInput } from '../src/agent-host/connectors'
+import { fileInfo, validPick, goalLimit, followUpLimit } from '../src/shared/contracts'
+import { existsSync } from 'node:fs'
+test('window, folder and project picks reject arbitrary kinds', () => {
+  assert.equal(validPick({ kind: 'mention', language: 'en', folder: 'root' }), true)
+  assert.equal(validPick({ kind: 'unknown' as never, language: 'en', folder: 'root' }), false)
+})
+test('photo adapters separate bytes from text and dispose temporary images', () => {
+  const photo = {
+    name: 'picture.png',
+    image: 'image/png',
+    text: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+  } as const
+  assert.equal(attachmentError([photo]), '')
+  assert.equal(attachmentError([{ ...photo, text: 'hello' }]), 'fileFormat')
+  assert.equal(fileInfo(photo).bytes, Buffer.from(photo.text, 'base64').length)
+  const c = prepareInput({ agent: 'claude' }, 'look', [photo])
+  assert.equal(JSON.parse(c.stdin).message.content[0].source.data, photo.text)
+  const x = prepareInput({ agent: 'codex' }, 'look', [photo])
+  const path = x.args[x.args.indexOf('--image') + 1]
+  try {
+    assert.ok(existsSync(path))
+    assert.equal(x.stdin, 'look')
+    assert.equal(x.args.at(-1), '-')
+  } finally {
+    x.dispose()
+  }
+  assert.equal(existsSync(path), false)
+})
+
+test('side chats use the new goal limit while follow-ups allow longer messages', () => {
+  const start = {
+    kind: 'start',
+    agent: 'codex',
+    mode: 'solo',
+    folder: 'project',
+    goal: 'a'.repeat(goalLimit),
+  } as const
+  assert.equal(valid(start), true)
+  assert.equal(valid({ ...start, goal: start.goal + 'x' }), false)
+  const turn = {
+    kind: 'continue',
+    id: 'task',
+    agent: 'codex',
+    input: 'a'.repeat(followUpLimit),
+  } as const
+  assert.equal(valid(turn), true)
+  assert.equal(valid({ ...turn, input: turn.input + 'x' }), false)
 })

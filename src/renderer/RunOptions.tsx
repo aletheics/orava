@@ -73,7 +73,7 @@ export function PermissionPicker({
       change={options.setPermission}
       render={(p) => (
         <>
-          <Icon name={p === 'full' ? 'new' : 'readonly'} size={15} />
+          <Icon name={p === 'full' ? 'folder' : 'readonly'} size={15} />
           {t(p)}
         </>
       )}

@@ -21,7 +21,10 @@
     "architecture:check": "node scripts/check.mjs",
     "lint": "npm run architecture:check && npm run typecheck",
     "format:check": "prettier --check src tests scripts electron.vite.config.ts",
-    "dist:win": "npm run build && electron-builder --win --dir"
+    "dist:win": "npm run build && electron-builder --win --dir --config.electronDist=node_modules/electron/dist",
+    "test:ui": "node tests/composer.cjs",
+    "test:live": "node tests/live.cjs",
+    "test:packaged": "node tests/live.cjs --packaged"
   },
   "build": {
     "appId": "io.github.aletheics.orava",

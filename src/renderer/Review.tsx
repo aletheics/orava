@@ -1,6 +1,8 @@
 import { useState, useLayoutEffect, useRef } from 'react'
 import {
   type Catalogs,
+  goalLimit,
+  followUpLimit,
   phase,
   nextAgent,
   type Task,
@@ -9,10 +11,11 @@ import {
 } from '../shared/contracts'
 import { PermissionPicker, RunOptions, useRunOptions } from './RunOptions'
 import { AgentName, Icon, Tool, fileName } from './ui'
-import { AddMenu, DraftFiles, FileList, useAttachments } from './Attachments'
+import { attachmentEvents, AddMenu, DraftFiles, FileList, useAttachments } from './Attachments'
 import { t } from './i18n'
 export function Review({
   task,
+  artifacts,
   catalogs,
   act,
   busy,
@@ -20,6 +23,7 @@ export function Review({
 }: {
   catalogs: Catalogs
   task: Task
+  artifacts: Task[]
   act: (a: Action) => void
   busy: boolean
   flash: (s: string) => void
@@ -38,6 +42,8 @@ export function Review({
         ? last.input
         : '',
   )
+  const editor = useRef<HTMLTextAreaElement>(null)
+  const [side, branch] = useState(false)
   const [context, attach] = useState(state === 'handoff')
   const packet = () =>
     t('goal') +
@@ -66,6 +72,9 @@ export function Review({
     if (pane && pinned.current) pane.scrollTop = pane.scrollHeight
   }, [last.output, last.state, task.runs.length])
   const running = state === 'running'
+  const limit = side ? goalLimit : followUpLimit
+  const overLimit = (prefix + draft).length > limit
+  const sendLabel = t(side ? 'sendSideChat' : state === 'handoff' ? 'return' : 'send')
   return (
     <div className="reviewPage">
       <header className="line taskHead">
@@ -141,9 +150,16 @@ export function Review({
             </div>
           )}
           {idle && (
-            <div className="composer follow">
+            <div className="composer follow" {...attachmentEvents(attachments)}>
+              {side && (
+                <button onClick={() => branch(false)}>
+                  {t('sideChat')}
+                  <Icon name="close" />
+                </button>
+              )}
               <DraftFiles draft={attachments} />
               <textarea
+                ref={editor}
                 onKeyDown={(e) => {
                   if (
                     e.key === 'Enter' &&
@@ -159,7 +175,9 @@ export function Review({
                   }
                 }}
                 aria-label={t('input')}
-                maxLength={60000}
+                maxLength={limit}
+                aria-invalid={overLimit}
+                aria-describedby={overLimit ? 'message-limit' : undefined}
                 value={prefix + draft}
                 placeholder={t('revision')}
                 onChange={(e) => {
@@ -167,8 +185,38 @@ export function Review({
                   edit(e.target.value)
                 }}
               />
+              {overLimit && (
+                <small id="message-limit" className="error" role="alert">
+                  {t('shortenMessage', { excess: prefix.length + draft.length - limit, limit })}
+                </small>
+              )}
               <div className="composerTools">
                 <AddMenu
+                  project={task.folder}
+                  artifacts={artifacts}
+                  agent={agent}
+                  delegate={(a) => {
+                    choose(a)
+                    options.setPermission('ask')
+                    if (!context && last.output) {
+                      attach(true)
+                      setPrefix(packet())
+                    }
+                  }}
+                  side={() => branch((v) => !v)}
+                  insert={(s) => {
+                    const box = editor.current
+                    const value = prefix + draft
+                    const i = box?.selectionStart ?? value.length
+                    const next = value.slice(0, i) + s + value.slice(box?.selectionEnd ?? i)
+                    if (next.length > limit) return flash('tooLong')
+                    setPrefix('')
+                    edit(next)
+                    requestAnimationFrame(() => {
+                      box?.focus()
+                      box?.setSelectionRange(i + s.length, i + s.length)
+                    })
+                  }}
                   draft={attachments}
                   busy={busy}
                   prior={
@@ -191,24 +239,28 @@ export function Review({
                 />
                 <button
                   className="send"
-                  aria-label={t(state === 'handoff' ? 'return' : 'send')}
-                  title={t(state === 'handoff' ? 'return' : 'send')}
-                  disabled={
-                    attachments.loading ||
-                    busy ||
-                    !(prefix + draft).trim() ||
-                    (prefix + draft).length > 60000
-                  }
+                  aria-label={sendLabel}
+                  title={sendLabel}
+                  disabled={attachments.loading || busy || !(prefix + draft).trim() || overLimit}
                   onClick={() =>
                     act({
-                      kind: 'continue',
+                      ...(side
+                        ? {
+                            kind: 'start' as const,
+                            goal: (prefix + draft).trim(),
+                            folder: task.folder,
+                            mode: 'solo' as const,
+                          }
+                        : {
+                            kind: 'continue' as const,
+                            id: task.id,
+                            input: (prefix + draft).trim(),
+                          }),
                       attachments: attachments.files,
                       agent,
                       model: options.model,
                       effort: options.effort,
                       permission: options.permission,
-                      id: task.id,
-                      input: (prefix + draft).trim(),
                     })
                   }
                 >

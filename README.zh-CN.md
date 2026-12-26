@@ -61,7 +61,7 @@
 - **重试、停止与继续**：停止正在运行的任务，重试失败的任务；并行运行中部分失败时保留已有结果，而不是阻塞整个任务。
 - **默认只读**：Claude Code 以计划模式启动，仅开放 `Read,Glob,Grep`；Codex 以 `--sandbox read-only` 启动。
 - **单次授权**：在输入框切换本机模型和推理强度。「请求批准」可选择只读或允许本轮编辑项目。「完全访问权限」需单独确认，可执行命令并修改项目外的文件。并行对比保持只读。
-- **文件上下文**：输入框左下角的「+」可添加最多 6 个 UTF-8 文本或代码文件，总大小 128 KiB。发送前可以移除文件，运行记录只保存名称和大小。
+- 每轮最多 6 项附件，文本共 128 KiB，图片共 12 MiB。
 - **可信项目提示**：Orava 会提醒你，所选 CLI 可能把任务和项目内容发送给对应服务商，并可能产生费用。
 - **外观与语言**：可随时切换浅色、深色或跟随系统，以及英文和简体中文。
 
@@ -77,8 +77,8 @@ Orava 是图形界面与编排层，本身不实现模型；它启动的是你�
 
 | Agent           | Orava 如何运行它                                                                                | 默认安全策略   |
 | --------------- | ----------------------------------------------------------------------------------------------- | -------------- |
-| **Claude Code** | `claude -p --verbose --output-format stream-json --permission-mode plan --tools Read,Glob,Grep` | 只读计划模式。 |
-| **Codex**       | `codex exec --sandbox read-only --skip-git-repo-check --json -`，提示词通过标准输入写入。       | 只读沙箱。     |
+| **Claude Code** | `claude -p --verbose --output-format stream-json --include-partial-messages --no-session-persistence --permission-mode plan --tools Read,Glob,Grep` | 只读计划模式。 |
+| **Codex**       | `codex exec --sandbox read-only --skip-git-repo-check --ephemeral --json -`，提示词通过标准输入写入。       | 只读沙箱。     |
 
 Orava 会在 `PATH` 和常见本地 bin 目录中查找 `claude` 与 `codex`。需要时可以指定路径覆盖：
 
@@ -127,8 +127,16 @@ npm run build
 | `npm run dev`     | 以热更新模式启动 Electron 应用。                     |
 | `npm run preview` | 预览生产构建。                                       |
 | `npm run lint`    | 运行架构检查和 TypeScript 类型检查。                 |
-| `npm run smoke`   | 在临时配置目录中启动已构建的应用，验证能否正常启动。 |
+| `npm run smoke`   | 在临时 Electron 配置中离线验证中断恢复、批准、重启与 JSON 导出。 |
 | `npm test`        | 使用 `tsx --test` 运行领域测试。                     |
+
+### 验证本机 Agent
+
+在 Windows 上，`npm run dist:win` 会复用已安装的 Windows 版 Electron，生成 `dist/win-unpacked/Orava.exe`。请保留整个目录。运行 `npm run test:packaged` 可验证打包版启动和 CLI 检测。追加 `-- --live` 可通过附件确认窗口验证只读并行对比，测试会向两家服务商发送合成附件，可能产生费用。
+
+构建后运行 `npm run test:ui`，在临时工作区检查输入框。运行 `npm run test:live` 可在本机检查 CLI 识别情况。检测到程序不代表账号已登录或有权使用当前模型。
+
+如需验证真实回复，请先在 CLI 登录，再运行 `npm run test:live -- --live`。测试会在隔离的临时工作区启动 Electron，以只读模式将生成的文本文件和图片发给两个已配置的服务商，可能产生费用。可在命令末尾追加 `codex` 或 `claude`，只测试其中一个。
 
 ## 架构
 
@@ -147,7 +155,9 @@ Agent host
   └─ Codex 连接器
 ```
 
-输入框的文件选择器只读取用户主动选择的 UTF-8 文本，不开放任意路径。最多 6 个文件、合计 128 KiB，正文仅在运行时传给所选 CLI，历史只记录文件名和大小。渲染进程从不启动进程，也不读取其他文件系统内容。IPC 动作会先在共享契约中校验，再在主进程边界再次校验。preload 只暴露 `send` 和 `subscribe`。Agent 进程运行在 utility host 中，使用 `shell: false`，并带有超时和终止处理。渲染进程启用 `sandbox: true`、`contextIsolation: true` 和 `nodeIntegration: false`。外部导航、新窗口和权限请求默认被阻止。
+通过「+」可添加文本、图片、文件夹结构、项目产物、窗口截图或文件提及，也可选择快捷命令、委派和独立旁聊。粘贴同名图片时会自动编号。文件提及会在消息中插入项目相对路径。确认后附件会传给所选 CLI 及其服务商，并行对比时双方都会收到。附件记录只保留名称和大小，回复中可能引用内容。
+
+IPC 动作会先在共享契约中校验，再在主进程边界再次校验。preload 暴露 `send`、`subscribe` 和 `pick`。Agent 进程运行在 utility host 中，使用 `shell: false`，并带有超时和终止处理。渲染进程启用 `sandbox: true`、`contextIsolation: true` 和 `nodeIntegration: false`。外部导航、新窗口和权限请求默认被阻止。
 
 详细文档：
 

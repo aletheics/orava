@@ -9,6 +9,7 @@ import {
 } from '../shared/contracts'
 import { PermissionPicker, RunOptions, useRunOptions } from './RunOptions'
 import { AgentName, Icon, Tool, fileName } from './ui'
+import { AddMenu, DraftFiles, FileList, useAttachments } from './Attachments'
 import { t } from './i18n'
 export function Review({
   task,
@@ -28,6 +29,7 @@ export function Review({
     idle = state !== 'running' && !task.approved
   const [details, toggle] = useState(true)
   const [agent, choose] = useState<Agent>(state === 'handoff' ? nextAgent(last.agent) : last.agent)
+  const attachments = useAttachments()
   const options = useRunOptions(agent, catalogs, task.runs)
   const [draft, edit] = useState(
     state === 'handoff'
@@ -96,6 +98,7 @@ export function Review({
                         />
                       )}
                     </div>
+                    {r.files && <FileList files={r.files} />}
                     {i > 0 && r.input !== task.goal && (
                       <details>
                         <summary>{t('input')}</summary>
@@ -128,6 +131,7 @@ export function Review({
           {idle && (
             <div className="composer follow">
               <small>{t(context ? 'next' : 'context')}</small>
+              <DraftFiles draft={attachments} />
               <textarea
                 aria-label={t('input')}
                 maxLength={60000}
@@ -138,7 +142,19 @@ export function Review({
                   edit(e.target.value)
                 }}
               />
-              <div className="line">
+              <div className="composerTools">
+                <AddMenu
+                  draft={attachments}
+                  busy={busy}
+                  prior={
+                    !context && last.output
+                      ? () => {
+                          attach(true)
+                          setPrefix(packet())
+                        }
+                      : undefined
+                  }
+                />
                 <PermissionPicker options={options} />
                 <RunOptions
                   options={options}
@@ -148,23 +164,20 @@ export function Review({
                   refresh={() => act({ kind: 'sync' })}
                   busy={busy}
                 />
-                {!context && last.output && (
-                  <button
-                    onClick={() => {
-                      attach(true)
-                      setPrefix(packet())
-                    }}
-                  >
-                    <Icon name="add" />
-                    {t('prior')}
-                  </button>
-                )}
                 <button
-                  className="primary"
-                  disabled={busy || !(prefix + draft).trim() || (prefix + draft).length > 60000}
+                  className="send"
+                  aria-label={t(state === 'handoff' ? 'return' : 'send')}
+                  title={t(state === 'handoff' ? 'return' : 'send')}
+                  disabled={
+                    attachments.loading ||
+                    busy ||
+                    !(prefix + draft).trim() ||
+                    (prefix + draft).length > 60000
+                  }
                   onClick={() =>
                     act({
                       kind: 'continue',
+                      attachments: attachments.files,
                       agent,
                       model: options.model,
                       effort: options.effort,
@@ -174,8 +187,7 @@ export function Review({
                     })
                   }
                 >
-                  {t(state === 'handoff' ? 'return' : 'send')}
-                  <Icon name="right" />
+                  <Icon name="go" size={19} />
                 </button>
               </div>
             </div>

@@ -284,11 +284,65 @@ h1 {
   padding: 12px;
   margin: -1px;
 }
-.composer > .line {
+.composer {
+  container-type: inline-size;
+}
+.composerTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.composerTools .pick {
+  font-size: var(--small);
+  gap: 5px;
+  padding-inline: 6px;
+}
+.composerTools > .pick,
+.composerTools > .tool {
+  color: var(--muted);
+}
+.composerTools > .tool {
+  color: var(--ink);
+}
+.composerTools .pick[data-popup-open],
+.composerTools .tool[data-popup-open] {
+  background: var(--track);
+}
+.fileList {
+  display: flex;
   flex-wrap: wrap;
-  justify-content: flex-start;
+  max-height: 76px;
+  overflow: auto;
+  gap: 5px;
+  margin: 4px 0 var(--step);
+}
+.fileChip {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  padding: 3px 6px;
+  border-radius: var(--sm);
+  max-width: min(216px, 100%);
+  gap: 5px;
+  font-size: var(--small);
+}
+.fileChip .tool {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+}
+.fileChip small {
+  white-space: nowrap;
+}
+.dialog small {
+  overflow-wrap: anywhere;
+}
+.dialog .fileList {
+  max-height: none;
 }
 .runOptions {
+  margin-left: auto;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -296,12 +350,37 @@ h1 {
   gap: 2px;
   max-width: 100%;
 }
-.runOptions .pick {
-  font-size: var(--small);
-  padding-inline: var(--step);
+@container (max-width: 535px) {
+  .composerTools {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+  }
+  .runOptions {
+    grid-column: 1/-1;
+    grid-row: 1;
+    margin-left: 0;
+    width: 100%;
+  }
+  .runOptions .modelTrigger {
+    flex: 1;
+    min-width: 76px;
+    max-width: none;
+    justify-content: space-between;
+  }
+  .composerTools > .send {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}
+@container (max-width: 310px) {
+  .runOptions .modelTrigger {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 .modelTrigger {
   max-width: min(174px, 100%);
+  min-width: 0;
 }
 .menu {
   max-height: min(52vh, var(--available-height));
@@ -311,6 +390,7 @@ h1 {
   min-width: 258px;
 }
 .modelMenu small {
+  flex: none;
   margin-left: auto;
 }
 .modelNote {

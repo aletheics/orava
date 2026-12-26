@@ -6,6 +6,8 @@ import {
   offered,
   type Catalogs,
   type RunSettings,
+  fileInfo,
+  type Attachment,
   valid,
   phase,
   nextAgent,
@@ -74,6 +76,7 @@ function launch(
   t: Task,
   { agent, model, effort, permission = 'readonly' }: RunSettings,
   input: string,
+  attachments: Attachment[] = [],
 ) {
   const r: Run = {
     agent,
@@ -81,6 +84,7 @@ function launch(
     effort,
     permission,
     input,
+    files: attachments.map(fileInfo),
     output: '',
     start: Date.now(),
     state: 'running',
@@ -100,7 +104,7 @@ function launch(
   const cmd = commands[agent]
   if (!cmd) return finish('CLI unavailable')
   try {
-    live.set(r, execute(r, t.folder, cmd, schedule, finish))
+    live.set(r, execute(r, t.folder, cmd, schedule, finish, attachments))
   } catch (e) {
     finish(String(e))
   }
@@ -138,8 +142,8 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
       runs: [],
     }
     tasks.unshift(t)
-    launch(t, a, t.goal)
-    if (t.mode === 'parallel') launch(t, { agent: nextAgent(a.agent) }, t.goal)
+    launch(t, a, t.goal, a.attachments)
+    if (t.mode === 'parallel') launch(t, { agent: nextAgent(a.agent) }, t.goal, a.attachments)
     return
   }
   if (!('id' in a)) return 'invalid'
@@ -157,7 +161,7 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
   }
   if (a.kind === 'continue') {
     if (!projects.includes(t.folder) || !commands[a.agent]) return 'missing'
-    launch(t, a, a.input)
+    launch(t, a, a.input, a.attachments)
     return
   }
   return 'invalid'

@@ -12,6 +12,7 @@ import {
   ComputerIcon,
   Copy01Icon,
   Download01Icon,
+  Attachment01Icon,
   Folder01Icon,
   FolderAddIcon,
   GridViewIcon,
@@ -34,6 +35,7 @@ import { motion } from 'motion/react'
 import { t } from './i18n'
 import type { Agent } from '../shared/contracts'
 const icons = {
+  file: Attachment01Icon,
   new: PencilEdit02Icon,
   all: GridViewIcon,
   waiting: InboxIcon,

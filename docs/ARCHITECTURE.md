@@ -19,7 +19,7 @@ Agent host
   └─ Codex adapter
 ```
 
-The renderer never starts a process or reads the filesystem. The preload exposes two methods only, `send` and `subscribe`. Electron main validates the sender, action shape, task identifier, prompt length, and project path before forwarding a command to the host.
+The renderer never starts a process or opens filesystem paths. The browser file picker provides only files selected by the user. Start and continue may carry up to six UTF-8 attachments (128 KiB total). Main and host validate file names, text and limits. The host writes the bodies to CLI stdin as a separate JSON block. Only names and byte counts enter Run.files. Output and tool logs may still quote attached material. Follow-ups never automatically reattach files. The preload exposes two methods only, `send` and `subscribe`. Electron main validates the sender, action shape, task identifier, prompt length, and project path before forwarding a command to the host.
 
 ## Domain objects
 

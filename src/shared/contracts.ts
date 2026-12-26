@@ -53,7 +53,44 @@ export interface RunSettings {
   model?: string
   effort?: Effort
 }
+export interface Attachment {
+  name: string
+  text: string
+}
+export interface FileInfo {
+  name: string
+  bytes: number
+}
+export const fileLimit = 6,
+  byteLimit = 128 * 1024
+export function fileInfo({ name, text }: Attachment): FileInfo {
+  return { name, bytes: new TextEncoder().encode(text).byteLength }
+}
+export function attachmentError(files: Attachment[]) {
+  if (!Array.isArray(files) || files.length > fileLimit) return 'fileCount'
+  const names = new Set<string>()
+  let bytes = 0
+  for (const file of files) {
+    if (
+      !file ||
+      typeof file.name !== 'string' ||
+      !file.name.trim() ||
+      file.name.length > 255 ||
+      /[\\/\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(file.name) ||
+      typeof file.text !== 'string' ||
+      !file.text ||
+      /[\u0000-\u0008\u000e-\u001f\u007f]/u.test(file.text)
+    )
+      return 'fileFormat'
+    if (names.has(file.name)) return 'fileDuplicate'
+    names.add(file.name)
+    if (file.text.length > byteLimit || (bytes += fileInfo(file).bytes) > byteLimit)
+      return 'fileSize'
+  }
+  return ''
+}
 export interface Run extends RunSettings {
+  files?: FileInfo[]
   input: string
   output: string
   state: State
@@ -77,7 +114,7 @@ export interface Snapshot {
   tasks: Task[]
   available: Record<Agent, boolean>
 }
-type RequestSettings = RunSettings & { language?: 'zh-CN' | 'en' }
+type RequestSettings = RunSettings & { attachments?: Attachment[]; language?: 'zh-CN' | 'en' }
 export type Action =
   | ({ kind: 'start'; goal: string; folder: string; mode: Mode } & RequestSettings)
   | ({ kind: 'continue'; id: string; input: string } & RequestSettings)
@@ -105,6 +142,7 @@ export function valid(a: Action): boolean {
     typeof v === 'string' && !!v.trim() && v.length <= n && !v.includes('\0')
   if (a.kind === 'sync' || a.kind === 'folder') return true
   if (a.kind === 'start' || a.kind === 'continue') {
+    if (a.attachments !== undefined && attachmentError(a.attachments)) return false
     if (a.permission !== undefined && !permissions.includes(a.permission)) return false
     if (a.language !== undefined && a.language !== 'en' && a.language !== 'zh-CN') return false
     if (a.kind === 'start' && a.mode === 'parallel' && a.permission === 'edit') return false

@@ -146,7 +146,9 @@ Agent host
   └─ Codex connector
 ```
 
-The renderer never starts a process or reads the filesystem. IPC actions are validated in shared contracts and again in the main process. The preload exposes only `send` and `subscribe`. Agent processes run in the utility host with `shell: false`, timeouts, and termination handling. The renderer uses `sandbox: true`, `contextIsolation: true`, and `nodeIntegration: false`. External navigation, new windows, and permission requests are blocked.
+Use **+** to choose up to six UTF-8 text or source files (128 KiB combined). Confirming sends their contents to the selected CLI, or both in a comparison. Only file names and sizes are recorded as attachments. Responses may quote file contents.
+
+The renderer never starts a process or opens arbitrary filesystem paths. IPC actions are validated in shared contracts and again in the main process. The preload exposes only `send` and `subscribe`. Agent processes run in the utility host with `shell: false`, timeouts, and termination handling. The renderer uses `sandbox: true`, `contextIsolation: true`, and `nodeIntegration: false`. External navigation, new windows, and permission requests are blocked.
 
 Read the detailed documents:
 

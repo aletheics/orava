@@ -3,6 +3,7 @@ import { MotionConfig } from 'motion/react'
 import {
   agents,
   nextAgent,
+  fileInfo,
   phase,
   type Agent,
   type Action,
@@ -13,6 +14,7 @@ import {
 import { Icon, Glide, Pick, Modal, Tool, AgentName, label, fileName } from './ui'
 import { initial, setLang, t } from './i18n'
 import { PermissionPicker, RunOptions, useRunOptions, modelName } from './RunOptions'
+import { AddMenu, DraftFiles, FileList, useAttachments } from './Attachments'
 import { Review } from './Review'
 import { Settings } from './Settings'
 type Page = 'new' | 'all' | 'waiting' | 'complete'
@@ -31,6 +33,7 @@ export default function App() {
     ),
     [config, settings] = useState(false),
     [lang, language] = useState(initial)
+  const attachments = useAttachments()
   const options = useRunOptions(agent, data?.catalogs)
   const [theme, appearance] = useState(localStorage.getItem('theme') || 'system')
   const [sidebarWidth, setSidebarWidth] = useState(
@@ -145,7 +148,10 @@ export default function App() {
       const message = await window.orava.send(
         'agent' in a ? { ...a, language: lang === 'en' ? 'en' : 'zh-CN' } : a,
       )
-      if (!message && a.kind === 'start') options.setPermission('readonly')
+      if (!message && (a.kind === 'start' || a.kind === 'continue')) {
+        options.setPermission('readonly')
+        attachments.remove()
+      }
       if (message) flash(message)
     } catch {
       flash('hostError')
@@ -155,10 +161,11 @@ export default function App() {
     }
   }
   const start = () => {
-    if (draft.trim())
+    if (draft.trim() && !attachments.loading)
       void act({
         kind: 'start',
         goal: draft.trim(),
+        attachments: attachments.files,
         agent,
         model: options.model,
         effort: options.effort,
@@ -305,7 +312,7 @@ export default function App() {
         <main>
           {task ? (
             <Review
-              key={task.id + '-' + task.runs.length}
+              key={task.id + '-' + task.runs.length + '-' + phase(task)}
               catalogs={data.catalogs}
               task={task}
               act={act}
@@ -319,6 +326,7 @@ export default function App() {
                   <h1>{t('hello')}</h1>
                   <div className="box">
                     <div className="composer">
+                      <DraftFiles draft={attachments} />
                       <textarea
                         ref={entry}
                         value={draft}
@@ -338,10 +346,9 @@ export default function App() {
                           }
                         }}
                       />
-                      <div className="line">
-                        <Tool name="folder" title="add" onClick={openFolder} />
+                      <div className="composerTools">
+                        <AddMenu draft={attachments} busy={busy} folder={openFolder} />
                         <PermissionPicker options={options} locked={mode === 'parallel'} />
-                        <div className="spacer" />
                         <RunOptions
                           options={options}
                           agent={agent}
@@ -357,7 +364,9 @@ export default function App() {
                           className="send"
                           aria-label={t('start')}
                           title={t('start')}
-                          disabled={busy || !draft.trim() || !data.available[agent]}
+                          disabled={
+                            busy || attachments.loading || !draft.trim() || !data.available[agent]
+                          }
                           onClick={start}
                         >
                           <Icon name="go" size={19} />
@@ -534,6 +543,12 @@ export default function App() {
                 {label(nextAgent(confirm.agent))} · {t('autoModel')} · {t('effortAuto')} ·{' '}
                 {t('readonly')}
               </small>
+            )}
+            {!!confirm.attachments?.length && (
+              <>
+                <p>{t('fileNotice')}</p>
+                <FileList files={confirm.attachments.map(fileInfo)} />
+              </>
             )}
             {confirm.permission === 'edit' && <p>{t('editWarning')}</p>}
             <code>{confirm.kind === 'start' ? confirm.folder : task?.folder}</code>

@@ -212,6 +212,21 @@ em {
   max-height: 25%;
   overflow: auto;
 }
+.projectGroup {
+  margin-bottom: 6px;
+}
+.projectGroup .sessionRow {
+  padding-left: 28px;
+  color: var(--muted);
+  font-size: var(--small);
+}
+.projectGroup .sessionRow[aria-current='page'] {
+  color: var(--ink);
+}
+.sideEmpty {
+  display: block;
+  padding: 6px 10px;
+}
 .projects svg,
 .projects [data-row] {
   color: var(--muted);

@@ -26,7 +26,8 @@ test('attachments reject unsafe, duplicate and oversized files', () => {
   assert.equal(attachmentError([{ name: 'a\u0000.ts', text: 'x' }]), 'fileFormat')
   assert.equal(attachmentError([{ name: 'a.ts', text: 'x'.repeat(128 * 1024 + 1) }]), 'fileSize')
 })
-test('a completed solo run waits for review', () => assert.equal(phase(task()), 'waiting'))
+test('a completed solo run remains an active conversation', () =>
+  assert.equal(phase(task()), 'done'))
 test('a review task hands off after its first run', () =>
   assert.equal(phase(task('review')), 'handoff'))
 test('approval is the terminal state', () =>

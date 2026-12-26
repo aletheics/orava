@@ -121,7 +121,6 @@ export function Review({
           </div>
           {running && (
             <div className="actions">
-              <small>{t('runningHint')}</small>
               <button onClick={() => act({ kind: 'stop', id: task.id })}>
                 <Icon name="stop" />
                 {t('stop')}
@@ -130,7 +129,6 @@ export function Review({
           )}
           {idle && (
             <div className="composer follow">
-              <small>{t(context ? 'next' : 'context')}</small>
               <DraftFiles draft={attachments} />
               <textarea
                 aria-label={t('input')}
@@ -240,7 +238,6 @@ export function Review({
       </div>
       {state === 'waiting' && (
         <div className="actions approval">
-          <small>{t('reviewHint')}</small>
           <button
             className="primary"
             disabled={busy}

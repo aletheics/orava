@@ -53,7 +53,7 @@ export function PermissionPicker({
 }) {
   if (locked)
     return (
-      <small title={t('compare')}>
+      <small aria-label={t('readonly')}>
         <Icon name="readonly" />
         {t('readonly')}
       </small>
@@ -165,11 +165,6 @@ export function RunOptions({
                   {options.effort === level && <Icon name="tick" />}
                 </Menu.Item>
               ))}
-              {!options.current?.efforts.length ? (
-                <small className="modelNote">{t('noLevels')}</small>
-              ) : (
-                agent === 'claude' && <small className="modelNote">{t('cliLevels')}</small>
-              )}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

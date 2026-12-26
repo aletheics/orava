@@ -256,21 +256,38 @@ export default function App() {
             </div>
             <div className="projects">
               <Glide>
-                {data.projects.map((f) => (
-                  <button
-                    data-row
-                    key={f}
-                    title={f}
-                    aria-current={active === f && !task ? 'page' : undefined}
-                    onClick={() => {
-                      setProject(f)
-                      navigate('new')
-                    }}
-                  >
-                    <Icon name="project" />
-                    <span className="truncate">{fileName(f)}</span>
-                  </button>
-                ))}
+                {data.projects.map((f) => {
+                  const projectTasks = data.tasks.filter((item) => item.folder === f).slice(0, 8)
+                  return (
+                    <div className="projectGroup" key={f}>
+                      <button
+                        data-row
+                        title={f}
+                        aria-current={active === f && !task ? 'page' : undefined}
+                        onClick={() => {
+                          setProject(f)
+                          navigate('new')
+                        }}
+                      >
+                        <Icon name="project" />
+                        <span className="truncate">{fileName(f)}</span>
+                      </button>
+                      {projectTasks.map((r) => (
+                        <button
+                          data-row
+                          className="sessionRow"
+                          key={r.id}
+                          aria-current={id === r.id ? 'page' : undefined}
+                          title={r.goal}
+                          onClick={() => open(r.id)}
+                        >
+                          <i className={'dot ' + phase(r)} />
+                          <span className="truncate">{r.goal}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )
+                })}
                 {!data.projects.length && (
                   <button data-row onClick={openFolder}>
                     <Icon name="folder" />
@@ -279,27 +296,6 @@ export default function App() {
                 )}
               </Glide>
             </div>
-            {!!data.tasks.length && (
-              <>
-                <div className="sideTitle">{t('recent')}</div>
-                <div className="sideScroll">
-                  <Glide>
-                    {data.tasks.slice(0, 16).map((r) => (
-                      <button
-                        data-row
-                        key={r.id}
-                        aria-current={id === r.id ? 'page' : undefined}
-                        title={r.goal}
-                        onClick={() => open(r.id)}
-                      >
-                        <i className={'dot ' + phase(r)} />
-                        <span className="truncate">{r.goal}</span>
-                      </button>
-                    ))}
-                  </Glide>
-                </div>
-              </>
-            )}
             <footer>
               <button onClick={() => settings(true)}>
                 <Icon name="local" />
@@ -416,9 +412,6 @@ export default function App() {
                       {t('missing')}
                     </button>
                   )}
-                  <small className="hint">
-                    {t(mode === 'parallel' ? 'compare' : mode === 'review' ? 'plan' : 'trust')}
-                  </small>
                 </>
               ) : (
                 <>
@@ -530,7 +523,6 @@ export default function App() {
         )}
         {confirm && 'agent' in confirm && (
           <Modal title="confirm" close={() => ask(undefined)}>
-            <p>{t('trust')}</p>
             <strong>
               <AgentName agent={confirm.agent} /> · {t(confirm.permission || 'readonly')}
             </strong>

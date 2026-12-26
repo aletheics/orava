@@ -142,7 +142,6 @@ export function Settings({
                   </span>
                 </div>
               ))}
-              <small className="settingsNote">{t('agentPathHelp')}</small>
             </section>
           )}
           {section === 'shortcuts' && (

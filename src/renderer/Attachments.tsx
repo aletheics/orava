@@ -147,7 +147,6 @@ export function AddMenu({
                   {t('prior')}
                 </Menu.Item>
               )}
-              <small className="modelNote">{t('fileHelp')}</small>
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

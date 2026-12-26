@@ -131,7 +131,8 @@ export function phase(t: Task) {
   if (last.state !== 'done') return last.state
   if (t.mode === 'parallel' && t.runs.length === 2 && t.runs.some((r) => r.state !== 'done'))
     return 'partial'
-  return t.mode === 'review' && t.runs.length === 1 ? 'handoff' : 'waiting'
+  if (t.mode === 'review') return t.runs.length === 1 ? 'handoff' : 'waiting'
+  return 'done'
 }
 export function nextAgent(agent: Agent): Agent {
   return agent === 'codex' ? 'claude' : 'codex'

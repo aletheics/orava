@@ -1,14 +1,14 @@
 {
-  "new": "New task",
-  "all": "All tasks",
+  "new": "New chat",
+  "all": "All chats",
   "waiting": "Review",
   "complete": "Completed",
   "proj": "Projects",
   "add": "Add project",
   "local": "Local",
   "settings": "Settings",
-  "recent": "Recent tasks",
-  "search": "Search tasks",
+  "recent": "Recent",
+  "search": "Search chats",
   "prompt": "Describe the task you want to complete…",
   "hello": "What would you like to do?",
   "solo": "Solo",
@@ -94,7 +94,7 @@
   "added": "Project added",
   "unavailable": "This task needs both CLIs.",
   "resultCount": "{{count}} runs",
-  "emptyComplete": "Approved tasks will appear here.",
+  "emptyComplete": "Finished chats appear here.",
   "general": "General",
   "generalDescription": "Language, appearance, and the default agent.",
   "agentsDescription": "Check agent command-line tools installed on this computer.",
@@ -141,5 +141,7 @@
   "fileFormat": "Choose nonempty UTF-8 text or code files. Check names and read permissions.",
   "fileDuplicate": "Remove the existing file with the same name first.",
   "fileSize": "Attachments must total 128 KiB or less.",
-  "fileNotice": "Selected CLIs and their providers receive the full files. Both receive them in comparisons. Check for sensitive content."
+  "fileNotice": "Selected CLIs and their providers receive the full files. Both receive them in comparisons. Check for sensitive content.",
+  "toggleProject": "Toggle project",
+  "showLess": "Show less"
 }

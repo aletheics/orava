@@ -209,23 +209,38 @@ em {
   color: var(--warning);
 }
 .projects {
-  max-height: 25%;
+  flex: 2 1 auto;
+  min-height: 64px;
   overflow: auto;
 }
 .projectGroup {
   margin-bottom: 6px;
 }
 .projectGroup .sessionRow {
-  padding-left: 28px;
+  padding-left: 40px;
   color: var(--muted);
   font-size: var(--small);
 }
 .projectGroup .sessionRow[aria-current='page'] {
   color: var(--ink);
 }
-.sideEmpty {
-  display: block;
-  padding: 6px 10px;
+.projectHead {
+  display: flex;
+  align-items: center;
+}
+.projectHead [data-row] {
+  min-width: 0;
+  padding-left: 0;
+}
+.sideScroll [data-row] small {
+  margin-left: auto;
+  max-width: 38%;
+  flex-shrink: 0;
+}
+.sideScroll {
+  flex: 1 1 auto;
+  min-height: 48px;
+  max-height: 32%;
 }
 .projects svg,
 .projects [data-row] {

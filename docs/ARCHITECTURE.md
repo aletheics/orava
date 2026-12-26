@@ -32,12 +32,14 @@ The renderer never starts a process or opens filesystem paths. The browser file 
 ## State flow
 
 ```text
-new → running → done → waiting → approved
+new → running → done → continue
                  └──→ failed → continue or stop
                  └──→ stopped → continue
-review mode: new → running → handoff → running → waiting
-parallel:    new → two running runs → partial or waiting
+review mode: new → running → handoff → running → waiting → approved
+parallel:    new → two running runs → partial or done
 ```
+
+The project tree, recent sessions and search use the latest run start, completion or approval time. Ordinary sessions can continue immediately. Only explicit handoffs require review.
 
 The host writes every task change to `workspace.sqlite`. On restart, runs that were marked `running` are converted to `stopped`, which prevents an orphaned process from looking active in the UI.
 

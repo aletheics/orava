@@ -5,6 +5,7 @@ import {
   nextAgent,
   fileInfo,
   phase,
+  recentFirst,
   type Agent,
   type Action,
   type Snapshot,
@@ -49,6 +50,8 @@ export default function App() {
   const folder = data?.projects[0] || ''
   const task = data?.tasks.find((r) => r.id === id)
   const folderRef = useRef('')
+  const [collapsed, fold] = useState<string[]>([])
+  const [expanded, expand] = useState<string[]>([])
   const [project, setProject] = useState('')
   const active = project || folder
   function navigate(p: Page) {
@@ -175,11 +178,26 @@ export default function App() {
       })
   }
   if (!data) return <div className="loading">{t(note || 'applying')}</div>
+  const sessions = data.tasks.slice().sort(recentFirst)
+  const groups = new Map<string, Task[]>()
+  for (const item of sessions) {
+    if (!groups.has(item.folder)) groups.set(item.folder, [])
+    groups.get(item.folder)!.push(item)
+  }
+  function visit(item: Task) {
+    setProject(item.folder)
+    fold((old) => old.filter((f) => f !== item.folder))
+    open(item.id)
+  }
   const pending = (r: Task) => ['handoff', 'waiting'].includes(phase(r))
   const count = data.tasks.filter(pending).length
-  const list = data.tasks.filter(
+  const list = sessions.filter(
     (r) =>
-      (page === 'waiting' ? pending(r) : page === 'complete' ? !!r.approved : true) &&
+      (page === 'waiting'
+        ? pending(r)
+        : page === 'complete'
+          ? ['done', 'complete'].includes(phase(r))
+          : true) &&
       [r.goal, r.folder, ...r.runs.map((v) => v.agent)]
         .join(' ')
         .toLowerCase()
@@ -257,21 +275,37 @@ export default function App() {
             <div className="projects">
               <Glide>
                 {data.projects.map((f) => {
-                  const projectTasks = data.tasks.filter((item) => item.folder === f).slice(0, 8)
+                  const items = groups.get(f) || []
+                  const hidden = collapsed.includes(f)
+                  const more = expanded.includes(f)
+                  const projectTasks = hidden ? [] : more ? items : items.slice(0, 6)
                   return (
                     <div className="projectGroup" key={f}>
-                      <button
-                        data-row
-                        title={f}
-                        aria-current={active === f && !task ? 'page' : undefined}
-                        onClick={() => {
-                          setProject(f)
-                          navigate('new')
-                        }}
-                      >
-                        <Icon name="project" />
-                        <span className="truncate">{fileName(f)}</span>
-                      </button>
+                      <div className="projectHead">
+                        <button
+                          className="tool"
+                          aria-label={t('toggleProject') + ' ' + fileName(f)}
+                          aria-expanded={!hidden}
+                          onClick={() =>
+                            fold((old) => (hidden ? old.filter((x) => x !== f) : [...old, f]))
+                          }
+                        >
+                          <Icon name={hidden ? 'right' : 'down'} size={13} />
+                        </button>
+                        <button
+                          data-row
+                          title={f}
+                          aria-current={active === f && !task ? 'page' : undefined}
+                          onClick={() => {
+                            fold((old) => old.filter((x) => x !== f))
+                            setProject(f)
+                            navigate('new')
+                          }}
+                        >
+                          <Icon name="project" />
+                          <span className="truncate">{fileName(f)}</span>
+                        </button>
+                      </div>
                       {projectTasks.map((r) => (
                         <button
                           data-row
@@ -279,12 +313,24 @@ export default function App() {
                           key={r.id}
                           aria-current={id === r.id ? 'page' : undefined}
                           title={r.goal}
-                          onClick={() => open(r.id)}
+                          onClick={() => visit(r)}
                         >
                           <i className={'dot ' + phase(r)} />
                           <span className="truncate">{r.goal}</span>
                         </button>
                       ))}
+                      {!hidden && items.length > 6 && (
+                        <button
+                          data-row
+                          className="sessionRow"
+                          aria-expanded={more}
+                          onClick={() =>
+                            expand((old) => (more ? old.filter((x) => x !== f) : [...old, f]))
+                          }
+                        >
+                          {t(more ? 'showLess' : 'show')} · {items.length}
+                        </button>
+                      )}
                     </div>
                   )
                 })}
@@ -296,6 +342,28 @@ export default function App() {
                 )}
               </Glide>
             </div>
+            {sessions.length > 0 && (
+              <>
+                <div className="sideTitle">{t('recent')}</div>
+                <div className="sideScroll">
+                  <Glide>
+                    {sessions.slice(0, 16).map((item) => (
+                      <button
+                        key={item.id}
+                        data-row
+                        aria-current={id === item.id ? 'page' : undefined}
+                        title={item.folder + ' · ' + item.goal}
+                        onClick={() => visit(item)}
+                      >
+                        <i className={'dot ' + phase(item)} />
+                        <span className="truncate">{item.goal}</span>
+                        <small className="truncate">{fileName(item.folder)}</small>
+                      </button>
+                    ))}
+                  </Glide>
+                </div>
+              </>
+            )}
             <footer>
               <button onClick={() => settings(true)}>
                 <Icon name="local" />
@@ -464,7 +532,7 @@ export default function App() {
                   )}
                   <Glide>
                     {list.slice(0, page === 'new' ? 5 : undefined).map((r) => (
-                      <button data-row key={r.id} className="taskRow" onClick={() => open(r.id)}>
+                      <button data-row key={r.id} className="taskRow" onClick={() => visit(r)}>
                         <Icon name={r.mode} />
                         <span className="truncate">{r.goal}</span>
                         <small>{fileName(r.folder)}</small>

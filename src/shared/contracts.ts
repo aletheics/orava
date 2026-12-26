@@ -124,13 +124,19 @@ export interface OravaApi {
   send: (action: Action) => Promise<string>
   subscribe: (cb: (s: Snapshot) => void) => () => void
 }
+export function activity(t: Task) {
+  return Math.max(t.created, t.approved ?? 0, ...t.runs.map((r) => r.end ?? r.start))
+}
+export function recentFirst(a: Task, b: Task) {
+  return activity(b) - activity(a) || b.created - a.created
+}
 export function phase(t: Task) {
   if (t.approved) return 'complete'
   if (t.runs.some((r) => r.state === 'running')) return 'running'
   const last = t.runs.at(-1)!
-  if (last.state !== 'done') return last.state
   if (t.mode === 'parallel' && t.runs.length === 2 && t.runs.some((r) => r.state !== 'done'))
     return 'partial'
+  if (last.state !== 'done') return last.state
   if (t.mode === 'review') return t.runs.length === 1 ? 'handoff' : 'waiting'
   return 'done'
 }

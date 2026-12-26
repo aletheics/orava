@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { attachmentError, nextAgent, phase, valid, type Task } from '../src/shared/contracts'
+import {
+  recentFirst,
+  attachmentError,
+  nextAgent,
+  phase,
+  valid,
+  type Task,
+} from '../src/shared/contracts'
 import { detect, flags } from '../src/agent-host/connectors'
 
 const task = (mode: Task['mode'] = 'solo'): Task => ({
@@ -28,6 +35,18 @@ test('attachments reject unsafe, duplicate and oversized files', () => {
 })
 test('a completed solo run remains an active conversation', () =>
   assert.equal(phase(task()), 'done'))
+test('recent sessions use activity including follow-ups and parallel completions', () => {
+  const old = task(),
+    fresh = { ...task(), created: 25 }
+  old.runs.push({ ...old.runs[0], start: 40, end: 41 })
+  assert.deepEqual([fresh, old].sort(recentFirst), [old, fresh])
+  const parallel = task('parallel')
+  parallel.runs.push({ ...parallel.runs[0], state: 'failed' })
+  assert.equal(phase(parallel), 'partial')
+  parallel.runs[1].state = 'done'
+  assert.equal(phase(parallel), 'done')
+})
+
 test('a review task hands off after its first run', () =>
   assert.equal(phase(task('review')), 'handoff'))
 test('approval is the terminal state', () =>

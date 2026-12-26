@@ -102,31 +102,39 @@ else
           (!latest || !offered(latest.catalogs[a.agent], a.model, a.effort))
         )
           return 'modelGone'
+        const taskId = 'id' in a ? a.id : undefined
         if (a.kind === 'start' || a.kind === 'continue') {
           const folder =
-            a.kind === 'start' ? a.folder : latest?.tasks.find((t) => t.id === a.id)?.folder
+            a.kind === 'start' ? a.folder : latest?.tasks.find((t) => t.id === taskId)?.folder
           if (!folder || !latest?.projects.includes(folder)) return 'invalid'
-          if (a.permission === 'edit') {
+          if (a.permission !== 'readonly') {
             const copy = a.language === 'en' ? en : zh
+            const full = a.permission === 'full'
             const choice = await dialog.showMessageBox(win, {
-              type: 'warning',
+              type: full ? 'warning' : 'question',
               title: 'Orava',
-              message: copy.confirmEdit,
+              message: full ? copy.fullConfirm : copy.askConfirm,
               detail: [
                 a.agent === 'codex' ? 'Codex' : 'Claude Code',
                 folder,
-                copy.editWarning,
+                full ? copy.fullWarning : copy.trust,
               ].join('\n'),
-              buttons: [copy.decline, copy.editOnce],
-              defaultId: 0,
+              buttons: full
+                ? [copy.decline, copy.full]
+                : [copy.decline, copy.readonly, copy.editOnce],
+              defaultId: full ? 0 : 1,
               cancelId: 0,
               noLink: true,
             })
-            if (choice.response !== 1) return 'editCancelled'
+            if (choice.response === 0) return 'editCancelled'
+            if (full && choice.response !== 1) return 'invalid'
+            if (!full && choice.response === 1) a = { ...a, permission: 'readonly' }
+            else if (!full && choice.response !== 2) return 'invalid'
+            else a = { ...a, permission: full ? 'full' : 'ask' }
           }
         }
         if (a.kind === 'export') {
-          const task = latest?.tasks.find((t) => t.id === a.id)
+          const task = latest?.tasks.find((t) => t.id === taskId)
           if (!task) return 'invalid'
           const save = await dialog.showSaveDialog(win, {
             defaultPath: 'orava-' + task.id.slice(0, 8) + '.json',

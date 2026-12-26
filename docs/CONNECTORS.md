@@ -12,9 +12,9 @@ Orava starts `claude -p --verbose --output-format stream-json --permission-mode 
 
 Orava starts `codex exec --sandbox read-only --skip-git-repo-check --json -` and writes the prompt to standard input. The adapter consumes JSON lines and extracts message text, tools, and turn failures.
 
-## One-run edit permission
+## Native permission choices
 
-Start and continue default to read-only. Selecting edit requires native confirmation for the registered project each time. Codex then uses `--sandbox workspace-write`. Claude Code uses `--permission-mode acceptEdits --tools Read,Glob,Grep,Edit,Write`. CLI settings, hooks and provider capabilities still apply. These are CLI policies, not an OS isolation guarantee. Parallel launches stay read-only. Approval archives the task and cannot revert edits.
+Request approval asks before each launch. The user may cancel, run read-only or allow project edits once (Codex workspace-write or Claude acceptEdits with Read, Glob, Grep, Edit and Write). This is a launch decision, not interactive tool approval. Full access requires separate native consent every run, with cancellation selected by default. It requests Codex danger-full-access or Claude bypassPermissions with its normal tool set. External CLI restrictions still apply. Parallel launches are always read-only. Previous edit and readonly records retain their historical meanings.
 
 ## Local models
 

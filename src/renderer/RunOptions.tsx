@@ -35,12 +35,19 @@ export function useRunOptions(agent: Agent, catalogs?: Catalogs, runs: Run[] = [
   }
   const current = catalog && selectedModel(catalog, model)
   const key = agent + '|' + (current?.id || model)
-  const [levels, setLevels] = useState<Record<string, Effort | undefined>>({})
+  const [levels, setLevels] = useState<Record<string, Effort | undefined>>(() =>
+    Object.fromEntries(
+      runs.map((r) => [
+        r.agent + '|' + (selectedModel(catalogs![r.agent], r.model)?.id || r.model || 'auto'),
+        r.effort,
+      ]),
+    ),
+  )
   const chosen = levels[key]
   const effort = chosen && current?.efforts.includes(chosen) ? chosen : undefined
   const setEffort = (level: Effort | 'auto') =>
     setLevels((prev) => ({ ...prev, [key]: level === 'auto' ? undefined : level }))
-  const [permission, setPermission] = useState<Permission>('readonly')
+  const [permission, setPermission] = useState<Permission>('ask')
   return { model, select, current, effort, setEffort, permission, setPermission }
 }
 
@@ -66,7 +73,7 @@ export function PermissionPicker({
       change={options.setPermission}
       render={(p) => (
         <>
-          <Icon name={p === 'edit' ? 'new' : 'readonly'} size={15} />
+          <Icon name={p === 'full' ? 'new' : 'readonly'} size={15} />
           {t(p)}
         </>
       )}

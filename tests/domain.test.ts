@@ -71,11 +71,15 @@ test('edits require an explicit valid mode and cannot be requested for a paralle
     folder: 'project',
     agent: 'codex',
     mode: 'solo',
-    permission: 'edit',
+    permission: 'ask',
   } as const
   assert.equal(valid(start), true)
   assert.equal(valid({ ...start, mode: 'parallel' }), false)
   assert.equal(valid({ ...start, permission: 'all' as never }), false)
+  assert.equal(valid({ ...start, mode: 'parallel', permission: 'full' }), false)
+  assert.ok(flags('codex', undefined, undefined, 'full').includes('danger-full-access'))
+  assert.ok(flags('claude', undefined, undefined, 'full').includes('bypassPermissions'))
+  assert.ok(flags('codex', undefined, undefined, 'ask').includes('workspace-write'))
   assert.ok(flags('codex').includes('read-only'))
   assert.ok(flags('claude').includes('Read,Glob,Grep'))
   assert.ok(flags('codex', undefined, undefined, 'edit').includes('workspace-write'))

@@ -135,7 +135,7 @@ export default function App() {
         flash('unavailable')
         return
       }
-      if (!confirmed) {
+      if (!confirmed && !!a.attachments?.length) {
         ask(a)
         return
       }
@@ -151,8 +151,8 @@ export default function App() {
       const message = await window.orava.send(
         'agent' in a ? { ...a, language: lang === 'en' ? 'en' : 'zh-CN' } : a,
       )
-      if (!message && (a.kind === 'start' || a.kind === 'continue')) {
-        options.setPermission('readonly')
+      if (!message && a.kind === 'start') {
+        options.setPermission('ask')
         attachments.remove()
       }
       if (message) flash(message)
@@ -464,7 +464,7 @@ export default function App() {
                             aria-pressed={mode === m}
                             onClick={() => {
                               select(m)
-                              if (m === 'parallel') options.setPermission('readonly')
+                              if (m === 'parallel') options.setPermission('ask')
                             }}
                           >
                             <Icon name={m} size={14} />
@@ -474,6 +474,7 @@ export default function App() {
                       </div>
                     </div>
                   </div>
+                  <small className="hint">{t('trust')}</small>
                   {!data.available[agent] && (
                     <button onClick={() => settings(true)}>
                       <Icon name="settings" />
@@ -508,7 +509,7 @@ export default function App() {
                         onClick={() => {
                           edit(t(item))
                           select(modes[i])
-                          options.setPermission('readonly')
+                          options.setPermission('ask')
                           entry.current?.focus()
                         }}
                       >
@@ -610,7 +611,7 @@ export default function App() {
                 <FileList files={confirm.attachments.map(fileInfo)} />
               </>
             )}
-            {confirm.permission === 'edit' && <p>{t('editWarning')}</p>}
+            {confirm.permission === 'full' && <p>{t('fullWarning')}</p>}
             <code>{confirm.kind === 'start' ? confirm.folder : task?.folder}</code>
             <div className="actions">
               <button onClick={() => ask(undefined)}>{t('decline')}</button>

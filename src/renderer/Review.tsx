@@ -27,7 +27,7 @@ export function Review({
   const state = phase(task),
     last = task.runs.at(-1)!,
     idle = state !== 'running' && !task.approved
-  const [details, toggle] = useState(true)
+  const [details, toggle] = useState(task.mode === 'review')
   const [agent, choose] = useState<Agent>(state === 'handoff' ? nextAgent(last.agent) : last.agent)
   const attachments = useAttachments()
   const options = useRunOptions(agent, catalogs, task.runs)
@@ -80,6 +80,11 @@ export function Review({
               <div className={task.mode === 'parallel' ? 'outputs compare' : 'outputs'}>
                 {task.runs.map((r, i) => (
                   <article key={i}>
+                    {i > 0 && (task.mode !== 'parallel' || i > 1) && (
+                      <p className="question" dir="auto">
+                        {r.input}
+                      </p>
+                    )}
                     <div className="line">
                       <strong>
                         <AgentName agent={r.agent} />
@@ -99,12 +104,6 @@ export function Review({
                       )}
                     </div>
                     {r.files && <FileList files={r.files} />}
-                    {i > 0 && r.input !== task.goal && (
-                      <details>
-                        <summary>{t('input')}</summary>
-                        <pre>{r.input}</pre>
-                      </details>
-                    )}
                     {r.output && <pre dir="auto">{r.output}</pre>}
                     {r.output.length === 40000 && <small>{t('truncated')}</small>}
                     {r.state === 'running' && (
@@ -131,6 +130,20 @@ export function Review({
             <div className="composer follow">
               <DraftFiles draft={attachments} />
               <textarea
+                onKeyDown={(e) => {
+                  if (
+                    e.key === 'Enter' &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing &&
+                    e.nativeEvent.keyCode !== 229
+                  ) {
+                    e.preventDefault()
+                    e.currentTarget
+                      .closest('.composer')
+                      ?.querySelector<HTMLButtonElement>('.send')
+                      ?.click()
+                  }
+                }}
                 aria-label={t('input')}
                 maxLength={60000}
                 value={prefix + draft}
@@ -188,6 +201,7 @@ export function Review({
                   <Icon name="go" size={19} />
                 </button>
               </div>
+              <small>{t('trust')}</small>
             </div>
           )}
         </div>
@@ -219,7 +233,7 @@ export function Review({
                 <small>
                   {t('effort')} · {t(r.effort ? 'effort_' + r.effort : 'effortAuto')}
                 </small>
-                <small>{t(r.permission || 'readonly')}</small>
+                <small>{t(r.permission === 'ask' ? 'edit' : r.permission || 'readonly')}</small>
                 {r.tools.length > 0 && (
                   <details open>
                     <summary>

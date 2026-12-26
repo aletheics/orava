@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { delimiter, join, isAbsolute, dirname } from 'node:path'
 import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
-import type { Attachment, Agent, Effort, Permission, Run } from '../shared/contracts'
+import type { Attachment, Agent, Effort, Run } from '../shared/contracts'
 export type Command = { file: string; args: string[] }
 const windows = process.platform === 'win32'
 export function detect(name: Agent): Command | undefined {
@@ -37,10 +37,31 @@ export function flags(
   agent: Agent,
   model?: string,
   effort?: Effort,
-  permission: Permission = 'readonly',
+  permission: Run['permission'] = 'readonly',
 ) {
   const selected = model && model !== 'auto' ? ['--model', model] : []
   if (effort) selected.push('--effort', effort)
+  const write = permission === 'ask' || permission === 'edit'
+  if (permission === 'full')
+    return agent === 'claude'
+      ? [
+          '-p',
+          '--verbose',
+          '--output-format',
+          'stream-json',
+          '--permission-mode',
+          'bypassPermissions',
+          ...selected,
+        ]
+      : [
+          'exec',
+          '--sandbox',
+          'danger-full-access',
+          '--skip-git-repo-check',
+          '--json',
+          ...selected,
+          '-',
+        ]
   return agent === 'claude'
     ? [
         '-p',
@@ -48,15 +69,15 @@ export function flags(
         '--output-format',
         'stream-json',
         '--permission-mode',
-        permission === 'edit' ? 'acceptEdits' : 'plan',
+        write ? 'acceptEdits' : 'plan',
         '--tools',
-        permission === 'edit' ? 'Read,Glob,Grep,Edit,Write' : 'Read,Glob,Grep',
+        write ? 'Read,Glob,Grep,Edit,Write' : 'Read,Glob,Grep',
         ...selected,
       ]
     : [
         'exec',
         '--sandbox',
-        permission === 'edit' ? 'workspace-write' : 'read-only',
+        write ? 'workspace-write' : 'read-only',
         '--skip-git-repo-check',
         '--json',
         ...selected,

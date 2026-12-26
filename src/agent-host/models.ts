@@ -2,7 +2,7 @@ import { readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { parse } from 'smol-toml'
-import { modelId, type Catalog, type Catalogs } from '../shared/contracts'
+import { isEffort, type Effort, modelId, type Catalog, type Catalogs } from '../shared/contracts'
 
 function record(value: unknown): Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -36,7 +36,7 @@ export function discover(
       c.models.some((m) => m.id === id)
     )
       return
-    c.models.push({ id, source })
+    c.models.push({ id, source, efforts: [] })
   }
   const config = read(codex, join(codexDir, 'config.toml'))
   const cache = read(codex, join(codexDir, 'models_cache.json'))
@@ -45,8 +45,25 @@ export function discover(
   if (Array.isArray(cache.models))
     for (const item of cache.models) {
       const m = record(item)
-      if (!m.visibility || m.visibility === 'list') add(codex, m.slug, 'cached')
+      if (m.visibility && m.visibility !== 'list') continue
+      add(codex, m.slug, 'cached')
+      const entry = codex.models.find((x) => x.id === m.slug)
+      if (!entry) continue
+      if (Array.isArray(m.supported_reasoning_levels)) {
+        entry.efforts = [
+          ...new Set(
+            m.supported_reasoning_levels.map((l) => record(l).effort ?? l).filter(isEffort),
+          ),
+        ]
+      }
+      if (isEffort(m.default_reasoning_level) && entry.efforts.includes(m.default_reasoning_level))
+        entry.defaultEffort = m.default_reasoning_level
     }
+  const configured = codex.models.find((m) => m.id === codex.defaultId)
+  if (configured && isEffort(config.model_reasoning_effort)) {
+    configured.defaultEffort = config.model_reasoning_effort
+    if (!configured.efforts.length) configured.efforts = [configured.defaultEffort]
+  }
   const settings = read(claude, join(claudeDir, 'settings.json'))
   const vars = record(settings.env)
   const preferred = [env.ANTHROPIC_MODEL, vars.ANTHROPIC_MODEL, settings.model].find(modelId)
@@ -66,5 +83,17 @@ export function discover(
   // Per-model overrides may outlive the provider that supplied a model.
   if (!claude.models.length)
     for (const id of Object.keys(record(settings.modelSettings))) add(claude, id, 'cached')
+  const overrides = record(settings.modelSettings)
+  const cliLevels: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
+  for (const m of claude.models) {
+    const override = record(overrides[m.id] ?? overrides[m.id.replace(/\[\d+[mk]\]$/i, '')])
+    const level =
+      env.CLAUDE_CODE_EFFORT_LEVEL ??
+      vars.CLAUDE_CODE_EFFORT_LEVEL ??
+      override.effortLevel ??
+      settings.effortLevel
+    m.efforts = cliLevels
+    if (isEffort(level) && cliLevels.includes(level)) m.defaultEffort = level
+  }
   return { codex, claude }
 }

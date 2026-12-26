@@ -1,6 +1,21 @@
 export const agents = ['codex', 'claude'] as const
 export type Agent = (typeof agents)[number]
+const levels = [
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+  'max',
+  'ultra',
+  'persistent',
+] as const
+export type Effort = (typeof levels)[number]
+export const isEffort = (value: unknown): value is Effort => levels.some((level) => level === value)
 export interface Model {
+  efforts: Effort[]
+  defaultEffort?: Effort
   id: string
   source: 'configured' | 'cached'
 }
@@ -17,14 +32,25 @@ export function modelId(value: unknown): value is string {
     !/^sk-/i.test(value)
   )
 }
-export function offered(catalog: Catalog, model?: string) {
-  return model === undefined || model === 'auto' || catalog.models.some((m) => m.id === model)
+export function selectedModel(catalog: Catalog, model?: string) {
+  const id = !model || model === 'auto' ? catalog.defaultId : model
+  return catalog.models.find((m) => m.id === id)
+}
+export function offered(catalog: Catalog, model?: string, effort?: Effort) {
+  const entry = selectedModel(catalog, model)
+  return (
+    (!model || model === 'auto' || !!entry) &&
+    (effort === undefined || !!entry?.efforts.includes(effort))
+  )
 }
 export type Mode = 'solo' | 'parallel' | 'review'
 export type State = 'running' | 'failed' | 'stopped' | 'done'
-export interface Run {
+export interface RunSettings {
   agent: Agent
   model?: string
+  effort?: Effort
+}
+export interface Run extends RunSettings {
   input: string
   output: string
   state: State
@@ -49,8 +75,8 @@ export interface Snapshot {
   available: Record<Agent, boolean>
 }
 export type Action =
-  | { kind: 'start'; goal: string; folder: string; mode: Mode; agent: Agent; model?: string }
-  | { kind: 'continue'; id: string; input: string; agent: Agent; model?: string }
+  | ({ kind: 'start'; goal: string; folder: string; mode: Mode } & RunSettings)
+  | ({ kind: 'continue'; id: string; input: string } & RunSettings)
   | { kind: 'approve' | 'stop' | 'export'; id: string }
   | { kind: 'sync' | 'folder' }
 export interface OravaApi {
@@ -74,6 +100,12 @@ export function valid(a: Action): boolean {
   const string = (v: unknown, n: number) =>
     typeof v === 'string' && !!v.trim() && v.length <= n && !v.includes('\0')
   if (a.kind === 'sync' || a.kind === 'folder') return true
+  if (
+    (a.kind === 'start' || a.kind === 'continue') &&
+    a.effort !== undefined &&
+    !isEffort(a.effort)
+  )
+    return false
   if (a.kind === 'start')
     return (
       string(a.goal, 6000) &&

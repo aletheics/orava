@@ -3,6 +3,8 @@ import { Menu } from '@base-ui/react/menu'
 import {
   agents,
   offered,
+  selectedModel,
+  type Effort,
   type Agent,
   type Catalogs,
   type Catalog,
@@ -29,7 +31,14 @@ export function useRunOptions(agent: Agent, catalogs?: Catalogs, runs: Run[] = [
     set((prev) => ({ ...prev, [agent]: id }))
     if (!runs.length) localStorage.setItem('model.' + agent, id)
   }
-  return { model, select }
+  const current = catalog && selectedModel(catalog, model)
+  const key = agent + '|' + (current?.id || model)
+  const [levels, setLevels] = useState<Record<string, Effort | undefined>>({})
+  const chosen = levels[key]
+  const effort = chosen && current?.efforts.includes(chosen) ? chosen : undefined
+  const setEffort = (level: Effort | 'auto') =>
+    setLevels((prev) => ({ ...prev, [key]: level === 'auto' ? undefined : level }))
+  return { model, select, current, effort, setEffort }
 }
 
 export function modelName(catalog: Catalog, id = 'auto') {
@@ -95,6 +104,39 @@ export function RunOptions({
                 <Icon name="local" />
                 {t('refreshModels')}
               </Menu.Item>
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+      <Menu.Root>
+        <Menu.Trigger className="pick" aria-label={t('effort')} title={t('effort')}>
+          {options.effort
+            ? t('effort_' + options.effort)
+            : options.current?.defaultEffort
+              ? t('effort_' + options.current.defaultEffort)
+              : t('effortAuto')}
+          <Icon name="down" size={13} />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner className="floating" sideOffset={6} align="end">
+            <Menu.Popup className="menu">
+              <Menu.Item className="option" onClick={() => options.setEffort('auto')}>
+                {t('effortAuto')}
+                {options.current?.defaultEffort &&
+                  ' · ' + t('effort_' + options.current.defaultEffort)}
+                {!options.effort && <Icon name="tick" />}
+              </Menu.Item>
+              {options.current?.efforts.map((level) => (
+                <Menu.Item className="option" key={level} onClick={() => options.setEffort(level)}>
+                  {t('effort_' + level)}
+                  {options.effort === level && <Icon name="tick" />}
+                </Menu.Item>
+              ))}
+              {!options.current?.efforts.length ? (
+                <small className="modelNote">{t('noLevels')}</small>
+              ) : (
+                agent === 'claude' && <small className="modelNote">{t('cliLevels')}</small>
+              )}
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>

@@ -18,6 +18,8 @@ The utility host reads Codex config.toml and visible models_cache.json entries u
 
 Start and continue accept an optional model ID checked against the selected catalog in main and host. Auto leaves the CLI default intact. Each run records the requested model. In a comparison the other CLI uses its own defaults.
 
+Reasoning effort is optional on start and continue. The host reads supported levels and defaults from the Codex model cache and the configured effort from TOML. Claude Code choices reflect CLI flags, not provider entitlements. Main and host verify each override against the chosen model. Only explicit overrides are stored in the run and passed as `--effort`. Default sends no flag.
+
 ## Path overrides
 
 Set `ORAVA_CLAUDE_PATH` or `ORAVA_CODEX_PATH` when the executable is outside `PATH`. Orava also checks common local bin folders on desktop systems.

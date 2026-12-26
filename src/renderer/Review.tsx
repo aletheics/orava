@@ -166,6 +166,7 @@ export function Review({
                       kind: 'continue',
                       agent,
                       model: options.model,
+                      effort: options.effort,
                       id: task.id,
                       input: (prefix + draft).trim(),
                     })
@@ -203,6 +204,9 @@ export function Review({
                   )}
                 </p>
                 <small>{r.model && r.model !== 'auto' ? r.model : t('autoModel')}</small>
+                <small>
+                  {t('effort')} · {t(r.effort ? 'effort_' + r.effort : 'effortAuto')}
+                </small>
                 {r.tools.length > 0 && (
                   <details open>
                     <summary>

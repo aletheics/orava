@@ -157,6 +157,7 @@ export default function App() {
         goal: draft.trim(),
         agent,
         model: options.model,
+        effort: options.effort,
         mode,
         folder: active,
       })
@@ -517,7 +518,8 @@ export default function App() {
                 : label(confirm.agent)}
             </strong>
             <small>
-              {label(confirm.agent)} · {modelName(data.catalogs[confirm.agent], confirm.model)}
+              {modelName(data.catalogs[confirm.agent], confirm.model)} · {t('effort')} ·{' '}
+              {t(confirm.effort ? 'effort_' + confirm.effort : 'effortAuto')}
             </small>
             <code>{confirm.kind === 'start' ? confirm.folder : task?.folder}</code>
             <div className="actions">

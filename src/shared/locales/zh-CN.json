@@ -116,5 +116,18 @@
   "refreshModels": "重新读取本机模型",
   "modelWarning": "部分配置无法读取，请检查配置格式。",
   "noModels": "没有找到模型列表，将使用 CLI 默认配置。",
-  "modelGone": "模型已不可用，请重新选择。"
+  "modelGone": "模型已不可用，请重新选择。",
+  "effort": "推理强度",
+  "effortAuto": "默认强度",
+  "effort_none": "关闭",
+  "effort_minimal": "极低",
+  "effort_low": "低",
+  "effort_medium": "中",
+  "effort_high": "高",
+  "effort_xhigh": "超高",
+  "effort_max": "最大",
+  "effort_ultra": "极致",
+  "effort_persistent": "持续",
+  "noLevels": "本机没有此模型的强度信息，沿用 CLI 默认值。",
+  "cliLevels": "这些档位来自 Claude Code，实际支持取决于模型和服务商。"
 }

@@ -116,5 +116,18 @@
   "refreshModels": "Reload local models",
   "modelWarning": "Some configuration could not be read. Check the file format.",
   "noModels": "No local models found. The CLI will use its default.",
-  "modelGone": "Model unavailable. Select a model again."
+  "modelGone": "Model unavailable. Select a model again.",
+  "effort": "Reasoning effort",
+  "effortAuto": "Default effort",
+  "effort_none": "None",
+  "effort_minimal": "Minimal",
+  "effort_low": "Low",
+  "effort_medium": "Medium",
+  "effort_high": "High",
+  "effort_xhigh": "Extra high",
+  "effort_max": "Max",
+  "effort_ultra": "Ultra",
+  "effort_persistent": "Persistent",
+  "noLevels": "No local effort levels found for this model. The CLI will choose.",
+  "cliLevels": "Claude Code accepts these levels. Provider and model support varies."
 }

@@ -97,7 +97,7 @@ else
       try {
         if (
           (a.kind === 'start' || a.kind === 'continue') &&
-          (!latest || !offered(latest.catalogs[a.agent], a.model))
+          (!latest || !offered(latest.catalogs[a.agent], a.model, a.effort))
         )
           return 'modelGone'
         if (a.kind === 'export') {

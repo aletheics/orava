@@ -5,17 +5,17 @@ import {
   agents,
   offered,
   type Catalogs,
+  type RunSettings,
   valid,
   phase,
   nextAgent,
-  type Agent,
   type Task,
   type Run,
   type Action,
 } from '../shared/contracts'
 import { detect, execute } from './connectors'
 import { discover } from './models'
-let catalogs: Catalogs
+let catalogs: Catalogs | undefined
 const port = process.parentPort
 const db = new DatabaseSync(join(process.argv[2], 'workspace.sqlite'))
 db.exec(
@@ -70,8 +70,17 @@ function stop(t: Task) {
     }
   persist(t)
 }
-function launch(t: Task, agent: Agent, input: string, model?: string) {
-  const r: Run = { agent, model, input, output: '', start: Date.now(), state: 'running', tools: [] }
+function launch(t: Task, { agent, model, effort }: RunSettings, input: string) {
+  const r: Run = {
+    agent,
+    model,
+    effort,
+    input,
+    output: '',
+    start: Date.now(),
+    state: 'running',
+    tools: [],
+  }
   t.runs.push(r)
   persist(t)
   function finish(error?: string) {
@@ -106,7 +115,10 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
     return
   }
   if (a.kind === 'folder' || a.kind === 'export') return 'invalid'
-  if ((a.kind === 'start' || a.kind === 'continue') && !offered(catalogs[a.agent], a.model))
+  if (
+    (a.kind === 'start' || a.kind === 'continue') &&
+    (!catalogs || !offered(catalogs[a.agent], a.model, a.effort))
+  )
     return 'modelGone'
   if (a.kind === 'start') {
     if (!projects.includes(a.folder)) return 'invalid'
@@ -121,8 +133,8 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
       runs: [],
     }
     tasks.unshift(t)
-    launch(t, a.agent, t.goal, a.model)
-    if (t.mode === 'parallel') launch(t, nextAgent(a.agent), t.goal)
+    launch(t, a, t.goal)
+    if (t.mode === 'parallel') launch(t, { agent: nextAgent(a.agent) }, t.goal)
     return
   }
   if (!('id' in a)) return 'invalid'
@@ -140,7 +152,7 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
   }
   if (a.kind === 'continue') {
     if (!projects.includes(t.folder) || !commands[a.agent]) return 'missing'
-    launch(t, a.agent, a.input, a.model)
+    launch(t, a, a.input)
     return
   }
   return 'invalid'

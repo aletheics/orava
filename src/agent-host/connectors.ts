@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs'
 import { delimiter, join, isAbsolute, dirname } from 'node:path'
 import { homedir } from 'node:os'
 import { createInterface } from 'node:readline'
-import type { Agent, Run } from '../shared/contracts'
+import type { Agent, Effort, Run } from '../shared/contracts'
 export type Command = { file: string; args: string[] }
 const windows = process.platform === 'win32'
 export function detect(name: Agent): Command | undefined {
@@ -33,8 +33,9 @@ export function detect(name: Agent): Command | undefined {
     if (entry && node) return { file: node, args: [entry] }
   }
 }
-export function flags(agent: Agent, model?: string) {
+export function flags(agent: Agent, model?: string, effort?: Effort) {
   const selected = model && model !== 'auto' ? ['--model', model] : []
+  if (effort) selected.push('--effort', effort)
   return agent === 'claude'
     ? [
         '-p',
@@ -83,7 +84,7 @@ export function execute(
   changed: () => void,
   finish: (error?: string) => void,
 ) {
-  const child = spawn(cmd.file, [...cmd.args, ...flags(run.agent, run.model)], {
+  const child = spawn(cmd.file, [...cmd.args, ...flags(run.agent, run.model, run.effort)], {
     cwd,
     windowsHide: true,
     shell: false,

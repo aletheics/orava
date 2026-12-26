@@ -12,6 +12,12 @@ Orava starts `claude -p --verbose --output-format stream-json --permission-mode 
 
 Orava starts `codex exec --sandbox read-only --skip-git-repo-check --json -` and writes the prompt to standard input. The adapter consumes JSON lines and extracts message text, tools, and turn failures.
 
+## Local models
+
+The utility host reads Codex config.toml and visible models_cache.json entries under CODEX_HOME, and Claude settings.json and model environment overrides under CLAUDE_CONFIG_DIR. These default to ~/.codex and ~/.claude. Startup and manual refresh publish a sanitized catalog per CLI. Cache entries do not prove account access. Orava never contacts a provider for discovery.
+
+Start and continue accept an optional model ID checked against the selected catalog in main and host. Auto leaves the CLI default intact. Each run records the requested model. In a comparison the other CLI uses its own defaults.
+
 ## Path overrides
 
 Set `ORAVA_CLAUDE_PATH` or `ORAVA_CODEX_PATH` when the executable is outside `PATH`. Orava also checks common local bin folders on desktop systems.

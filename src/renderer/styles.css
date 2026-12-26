@@ -284,6 +284,44 @@ h1 {
   padding: 12px;
   margin: -1px;
 }
+.composer > .line {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.runOptions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+  gap: 2px;
+  max-width: 100%;
+}
+.runOptions .pick {
+  font-size: var(--small);
+  padding-inline: var(--step);
+}
+.modelTrigger {
+  max-width: min(174px, 100%);
+}
+.menu {
+  max-height: min(52vh, var(--available-height));
+  overflow: auto;
+}
+.modelMenu {
+  min-width: 258px;
+}
+.modelMenu small {
+  margin-left: auto;
+}
+.modelNote {
+  max-width: 250px;
+  padding: var(--step);
+}
+.refreshModels {
+  border-top: 1px solid var(--line);
+  margin-top: var(--step);
+  color: var(--muted);
+}
 .composer:focus-within,
 .filter:focus-within {
   border-color: var(--focus);

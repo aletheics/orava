@@ -16,7 +16,7 @@
   "review": "交接复核",
   "lead": "执行者",
   "model": "模型",
-  "autoModel": "自动",
+  "autoModel": "跟随 CLI",
   "start": "开始任务",
   "folder": "选择项目文件夹",
   "none": "还没有任务",
@@ -110,5 +110,11 @@
   "shortcutNew": "新建任务",
   "shortcutSearch": "搜索任务",
   "shortcutSidebar": "切换侧栏",
-  "shortcutSettings": "打开设置"
+  "shortcutSettings": "打开设置",
+  "configured": "本机配置",
+  "cached": "本机缓存",
+  "refreshModels": "重新读取本机模型",
+  "modelWarning": "部分配置无法读取，请检查配置格式。",
+  "noModels": "没有找到模型列表，将使用 CLI 默认配置。",
+  "modelGone": "模型已不可用，请重新选择。"
 }

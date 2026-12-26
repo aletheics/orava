@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import {
   agents,
+  offered,
+  type Catalogs,
   valid,
   phase,
   nextAgent,
@@ -12,6 +14,8 @@ import {
   type Action,
 } from '../shared/contracts'
 import { detect, execute } from './connectors'
+import { discover } from './models'
+let catalogs: Catalogs
 const port = process.parentPort
 const db = new DatabaseSync(join(process.argv[2], 'workspace.sqlite'))
 db.exec(
@@ -43,6 +47,7 @@ function publish() {
     state: {
       tasks,
       projects,
+      catalogs,
       available: { codex: !!commands.codex, claude: !!commands.claude },
     },
   })
@@ -96,10 +101,13 @@ function dispatch(a: Action | { kind: 'add'; folder: string }) {
   }
   if (!valid(a)) return 'invalid'
   if (a.kind === 'sync') {
+    catalogs = discover()
     commands = { codex: detect('codex'), claude: detect('claude') }
     return
   }
   if (a.kind === 'folder' || a.kind === 'export') return 'invalid'
+  if ((a.kind === 'start' || a.kind === 'continue') && !offered(catalogs[a.agent], a.model))
+    return 'modelGone'
   if (a.kind === 'start') {
     if (!projects.includes(a.folder)) return 'invalid'
     if (!commands[a.agent] || (a.mode === 'parallel' && (!commands.codex || !commands.claude)))

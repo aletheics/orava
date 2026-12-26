@@ -1,20 +1,23 @@
 import { useState } from 'react'
 import {
-  agentModels,
+  type Catalogs,
   phase,
   nextAgent,
   type Task,
   type Agent,
   type Action,
 } from '../shared/contracts'
-import { AgentName, Icon, Pick, Tool, fileName } from './ui'
+import { RunOptions, useRunOptions } from './RunOptions'
+import { AgentName, Icon, Tool, fileName } from './ui'
 import { t } from './i18n'
 export function Review({
   task,
+  catalogs,
   act,
   busy,
   flash,
 }: {
+  catalogs: Catalogs
   task: Task
   act: (a: Action) => void
   busy: boolean
@@ -25,7 +28,7 @@ export function Review({
     idle = state !== 'running' && !task.approved
   const [details, toggle] = useState(true)
   const [agent, choose] = useState<Agent>(state === 'handoff' ? nextAgent(last.agent) : last.agent)
-  const [model, chooseModel] = useState(last.model || 'auto')
+  const options = useRunOptions(agent, catalogs, task.runs)
   const [draft, edit] = useState(
     state === 'handoff'
       ? t('request')
@@ -136,22 +139,13 @@ export function Review({
                 }}
               />
               <div className="line">
-                <Pick
-                  title="lead"
-                  options={['codex', 'claude']}
-                  value={agent}
-                  change={(value) => {
-                    choose(value)
-                    chooseModel('auto')
-                  }}
-                  render={(a) => <AgentName agent={a} />}
-                />
-                <Pick
-                  title="model"
-                  options={agentModels[agent]}
-                  value={model}
-                  change={chooseModel}
-                  render={(value) => (value === 'auto' ? t('autoModel') : value)}
+                <RunOptions
+                  options={options}
+                  agent={agent}
+                  catalogs={catalogs}
+                  choose={choose}
+                  refresh={() => act({ kind: 'sync' })}
+                  busy={busy}
                 />
                 {!context && last.output && (
                   <button
@@ -171,7 +165,7 @@ export function Review({
                     act({
                       kind: 'continue',
                       agent,
-                      model,
+                      model: options.model,
                       id: task.id,
                       input: (prefix + draft).trim(),
                     })
@@ -208,6 +202,7 @@ export function Review({
                     </small>
                   )}
                 </p>
+                <small>{r.model && r.model !== 'auto' ? r.model : t('autoModel')}</small>
                 {r.tools.length > 0 && (
                   <details open>
                     <summary>

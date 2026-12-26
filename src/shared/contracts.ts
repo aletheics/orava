@@ -1,10 +1,25 @@
 export const agents = ['codex', 'claude'] as const
 export type Agent = (typeof agents)[number]
-export const agentModels = {
-  codex: ['auto', 'gpt-5.2-codex', 'gpt-5.1-codex'],
-  claude: ['auto', 'claude-sonnet-4-5', 'claude-opus-4-5'],
-} as const
-export type AgentModel = (typeof agentModels)[Agent][number]
+export interface Model {
+  id: string
+  source: 'configured' | 'cached'
+}
+export interface Catalog {
+  models: Model[]
+  defaultId?: string
+  warning: boolean
+}
+export type Catalogs = Record<Agent, Catalog>
+export function modelId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[a-zA-Z0-9][a-zA-Z0-9_.:/+@-]{0,119}(?:\[\d+[mk]\])?$/i.test(value) &&
+    !/^sk-/i.test(value)
+  )
+}
+export function offered(catalog: Catalog, model?: string) {
+  return model === undefined || model === 'auto' || catalog.models.some((m) => m.id === model)
+}
 export type Mode = 'solo' | 'parallel' | 'review'
 export type State = 'running' | 'failed' | 'stopped' | 'done'
 export interface Run {
@@ -28,6 +43,7 @@ export interface Task {
   approved?: number
 }
 export interface Snapshot {
+  catalogs: Catalogs
   projects: string[]
   tasks: Task[]
   available: Record<Agent, boolean>
@@ -64,12 +80,12 @@ export function valid(a: Action): boolean {
       string(a.folder, 4096) &&
       agents.includes(a.agent) &&
       ['solo', 'review', 'parallel'].includes(a.mode) &&
-      (a.model === undefined || string(a.model, 120))
+      (a.model === undefined || modelId(a.model))
     )
   if (!('id' in a) || !string(a.id, 64)) return false
   return a.kind === 'continue'
     ? string(a.input, 60000) &&
         agents.includes(a.agent) &&
-        (a.model === undefined || string(a.model, 120))
+        (a.model === undefined || modelId(a.model))
     : ['approve', 'stop', 'export'].includes(a.kind)
 }

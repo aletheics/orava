@@ -2,7 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, session, utilityProcess } from 'el
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { writeFile } from 'node:fs/promises'
-import { valid, type Action, type Snapshot } from '../shared/contracts'
+import { valid, offered, type Action, type Snapshot } from '../shared/contracts'
 if (process.env.ORAVA_HOME && !app.isPackaged) app.setPath('userData', process.env.ORAVA_HOME)
 const dev = !app.isPackaged && process.env.ELECTRON_RENDERER_URL
 const page = dev || pathToFileURL(join(__dirname, '../renderer/index.html')).href
@@ -95,6 +95,11 @@ else
       )
         return 'invalid'
       try {
+        if (
+          (a.kind === 'start' || a.kind === 'continue') &&
+          (!latest || !offered(latest.catalogs[a.agent], a.model))
+        )
+          return 'modelGone'
         if (a.kind === 'export') {
           const task = latest?.tasks.find((t) => t.id === a.id)
           if (!task) return 'invalid'

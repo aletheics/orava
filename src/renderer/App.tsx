@@ -2,7 +2,6 @@ import { useState, useRef, useEffect, type PointerEvent as ReactPointerEvent } f
 import { MotionConfig } from 'motion/react'
 import {
   agents,
-  agentModels,
   phase,
   type Agent,
   type Action,
@@ -12,6 +11,7 @@ import {
 } from '../shared/contracts'
 import { Icon, Glide, Pick, Modal, Tool, AgentName, label, fileName } from './ui'
 import { initial, setLang, t } from './i18n'
+import { RunOptions, useRunOptions, modelName } from './RunOptions'
 import { Review } from './Review'
 import { Settings } from './Settings'
 type Page = 'new' | 'all' | 'waiting' | 'complete'
@@ -28,9 +28,9 @@ export default function App() {
   const [agent, choose] = useState<Agent>(
       localStorage.getItem('defaultAgent') === 'claude' ? 'claude' : 'codex',
     ),
-    [model, chooseModel] = useState<string>(localStorage.getItem('defaultModel') || 'auto'),
     [config, settings] = useState(false),
     [lang, language] = useState(initial)
+  const options = useRunOptions(agent, data?.catalogs)
   const [theme, appearance] = useState(localStorage.getItem('theme') || 'system')
   const [sidebarWidth, setSidebarWidth] = useState(
     Number(localStorage.getItem('sidebarWidth')) || 244,
@@ -156,7 +156,7 @@ export default function App() {
         kind: 'start',
         goal: draft.trim(),
         agent,
-        model,
+        model: options.model,
         mode,
         folder: active,
       })
@@ -300,6 +300,7 @@ export default function App() {
           {task ? (
             <Review
               key={task.id + '-' + task.runs.length}
+              catalogs={data.catalogs}
               task={task}
               act={act}
               busy={busy}
@@ -338,27 +339,16 @@ export default function App() {
                           {t('readonly')}
                         </small>
                         <div className="spacer" />
-                        <Pick
-                          title="lead"
-                          value={agent}
-                          options={agents}
-                          change={(value) => {
+                        <RunOptions
+                          options={options}
+                          agent={agent}
+                          catalogs={data.catalogs}
+                          choose={(value) => {
                             choose(value)
-                            chooseModel('auto')
                             localStorage.setItem('defaultAgent', value)
-                            localStorage.setItem('defaultModel', 'auto')
                           }}
-                          render={(a) => <AgentName agent={a} />}
-                        />
-                        <Pick
-                          title="model"
-                          value={model}
-                          options={agentModels[agent]}
-                          change={(value) => {
-                            chooseModel(value)
-                            localStorage.setItem('defaultModel', value)
-                          }}
-                          render={(value) => (value === 'auto' ? t('autoModel') : value)}
+                          refresh={() => void act({ kind: 'sync' })}
+                          busy={busy}
                         />
                         <button
                           className="send"
@@ -526,6 +516,9 @@ export default function App() {
                 ? 'Codex + Claude Code'
                 : label(confirm.agent)}
             </strong>
+            <small>
+              {label(confirm.agent)} · {modelName(data.catalogs[confirm.agent], confirm.model)}
+            </small>
             <code>{confirm.kind === 'start' ? confirm.folder : task?.folder}</code>
             <div className="actions">
               <button onClick={() => ask(undefined)}>{t('decline')}</button>

@@ -16,7 +16,7 @@
   "review": "Handoff",
   "lead": "Agent",
   "model": "Model",
-  "autoModel": "Auto",
+  "autoModel": "CLI default",
   "start": "Start task",
   "folder": "Choose project folder",
   "none": "No tasks yet",
@@ -110,5 +110,11 @@
   "shortcutNew": "New task",
   "shortcutSearch": "Search tasks",
   "shortcutSidebar": "Toggle sidebar",
-  "shortcutSettings": "Open settings"
+  "shortcutSettings": "Open settings",
+  "configured": "Configured",
+  "cached": "Cached",
+  "refreshModels": "Reload local models",
+  "modelWarning": "Some configuration could not be read. Check the file format.",
+  "noModels": "No local models found. The CLI will use its default.",
+  "modelGone": "Model unavailable. Select a model again."
 }
